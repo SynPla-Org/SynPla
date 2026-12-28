@@ -148,14 +148,21 @@
 <li><b data-en="Launch">Lanzamiento</b><span data-en="We deploy, train your team and agree on support.">Publicamos, capacitamos y definimos el soporte.</span></li></ol></div>
 </section>
 <section id="contacto"><div class="wrap grid">
-<div><h2 data-en="Plan your project.">Define tu proyecto.</h2>
-<p data-en="Describe what you want to build or improve. Prepare a project brief to share through your preferred channel.">Describe qué quieres crear o mejorar. Te ayudamos a preparar un resumen que puedes compartir por el canal que prefieras.</p><a id="email" hidden></a><a id="orgContact" href="https://github.com/SynPla-Org" target="_blank" rel="noopener noreferrer" data-en="Visit SYNPLA on GitHub ↗">Visita SYNPLA en GitHub ↗</a></div>
-<form>
+<div><h2 data-en="Let’s talk about your project.">Hablemos de tu proyecto.</h2>
+<p data-en="Start a conversation or prepare a quote request with the details of your project.">Escríbenos directamente o prepara una solicitud de cotización con los detalles de tu proyecto.</p>
+<button type="button" hidden class="pill chat" data-whatsapp="direct"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 11.8a9.45 9.45 0 0 1-14 8.4L2 21.7l1.5-5.3a9.45 9.45 0 1 1 18-4.6Z"/><path fill="currentColor" stroke="none" d="M8.1 6.8c.5 0 .9 0 1.1.6l1 2.2c.1.4-.3.8-.8 1.4-.2.2-.1.5.1.7.6.9 1.7 2 3.1 2.5.3.1.5.1.7-.1l1.1-1.3c.1-.2.4-.2.7-.1l2.1 1.1c.3.2.3.4.3.7-.1 1.5-1.5 2.7-3.1 2.5-2.8-.4-5.9-2.5-7.6-5.7C5.7 9 6.9 6.8 8.1 6.8Z"/></svg><span data-en="Chat on WhatsApp">Hablar por WhatsApp</span></button>
+<p class="advisor-note" data-en="When you open a chat, we use a cookie to remember your contact for 30 days in this browser.">Al abrir el chat, una cookie recuerda a tu asesor durante 30 días en este navegador.</p>
+<p class="chat-status" id="chatStatus" role="status"></p>
+<a id="email" hidden></a><a id="orgContact" href="https://github.com/SynPla-Org" target="_blank" rel="noopener noreferrer" data-en="Visit SYNPLA on GitHub ↗">Visita SYNPLA en GitHub ↗</a></div>
+<form aria-labelledby="requestHeading">
+<h3 id="requestHeading" data-en="Request a quote">Solicita una cotización</h3>
 <label><span data-en="What do you need?">¿Qué necesitas?</span><select name="tipo"><option data-en="Business software">Sistema empresarial</option><option data-en="E-commerce">Comercio electrónico</option><option data-en="Websites and apps">Sitios web y aplicaciones</option><option data-en="Automation and integrations">Automatización e integraciones</option><option data-en="Data and AI">Datos e inteligencia artificial</option><option data-en="Maintenance, fixes and upgrades">Mantenimiento, correcciones y mejoras</option><option data-en="Consulting, testing and deployment">Consultoría, pruebas y despliegue</option><option id="other" data-en="Other software request">Otro servicio de software</option><option data-en="I need advice">Necesito orientación</option></select></label>
 <label><span data-en="Name or company">Nombre o empresa</span><input required maxlength="100" name="nombre" autocomplete="organization"></label>
-<label><span data-en="Your goal">Tu objetivo</span><textarea required maxlength="900" name="objetivo" rows="3"></textarea></label>
-<button class="pill dark" type="submit"><span data-en="Prepare a summary">Preparar resumen</span><i>↗</i></button>
-<p class="note" data-en="You can copy or download the summary. Nothing is sent automatically.">Podrás copiar o descargar el resumen. No se envía nada automáticamente.</p>
+<label><span data-en="Estimated budget (optional)">Presupuesto estimado (opcional)</span>
+<input name="presupuesto" maxlength="65" placeholder="S/ · USD" autocomplete="off"></label>
+<label><span data-en="What would you like to build or improve?">¿Qué quieres crear o mejorar?</span><textarea required maxlength="900" name="objetivo" rows="3"></textarea></label>
+<button class="pill dark" type="submit"><span data-en="Review my request">Revisar mi solicitud</span><i>↗</i></button>
+<p class="note" data-en="Review the message first. You choose when to send it in WhatsApp.">Primero verás el resumen. Tú decides cuándo enviarlo en WhatsApp.</p>
 </form></div></section>
 </main>
 <footer class="wrap"><a href="#inicio" class="brand"><img alt="SYNPLA" src="assets/logo-navy.svg"></a><a href="#inicio"><span data-en="Back to top">Volver arriba</span> ↑</a></footer>
@@ -193,12 +200,14 @@
 <a class="pill blue" href="#contacto"><span data-en="Discuss a similar app">Consultar por una aplicación similar</span> ↗</a>
 </dialog>
 <dialog id="brief" aria-labelledby="t3"><button class="close" aria-label="Cerrar / Close">×</button>
-<h2 id="t3" data-en="Project summary">Resumen del proyecto</h2>
-<textarea readonly rows="8" aria-label="Resumen / Summary"></textarea>
+<h2 id="t3" data-en="Your quote request">Tu solicitud de cotización</h2>
+<textarea readonly rows="10" aria-label="Resumen / Summary"></textarea>
+<button type="button" hidden class="pill chat" data-whatsapp="quote"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 11.8a9.45 9.45 0 0 1-14 8.4L2 21.7l1.5-5.3a9.45 9.45 0 1 1 18-4.6Z"/><path fill="currentColor" stroke="none" d="M8.1 6.8c.5 0 .9 0 1.1.6l1 2.2c.1.4-.3.8-.8 1.4-.2.2-.1.5.1.7.6.9 1.7 2 3.1 2.5.3.1.5.1.7-.1l1.1-1.3c.1-.2.4-.2.7-.1l2.1 1.1c.3.2.3.4.3.7-.1 1.5-1.5 2.7-3.1 2.5-2.8-.4-5.9-2.5-7.6-5.7C5.7 9 6.9 6.8 8.1 6.8Z"/></svg><span data-en="Open in WhatsApp">Abrir en WhatsApp</span></button>
 <div class="tools"><button id="copy" class="pill blue" data-en="Copy">Copiar</button><a id="download" class="pill dark" download="proyecto.txt" data-en="Download">Descargar</a><button id="share" class="link" hidden data-en="Share">Compartir</button><a id="send" class="link" hidden data-en="Open email ↗">Abrir correo ↗</a></div>
-<p role="status"></p></dialog>
+<p role="status" id="quoteStatus"></p></dialog>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="whatsapp.js"></script>
 <script src="sculpture.js"></script>
 </body>
 </html>

@@ -12,6 +12,14 @@ Ejecuta `node build.cjs` para comprobar la sintaxis y las referencias internas y
 
 El entorno de GitHub `production` está limitado a main. Usa los secretos `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` de ese entorno. Para renovar el acceso, usa un token con permiso de edición de Cloudflare Pages en la cuenta de SYNPLA. Nunca pegues el valor en el código, las incidencias o los registros. Para revertir una entrega, revierte el commit en main y comprueba el despliegue en Actions.
 
+## Contacto por WhatsApp
+
+La primera apertura de WhatsApp de cada navegador alterna los destinos. Una cookie de 30 días conserva el turno. No hay confirmación del envío en WhatsApp. El sitio prepara el mensaje en el navegador y la función solo recibe una solicitud vacía para asignar el turno. Los dos destinatarios deben saber que cualquier visitante puede obtener su teléfono al usar el botón.
+
+En Cloudflare Pages, la configuración de producción utiliza la vinculación D1 `WA_DB` y el secreto `WA_NUMBERS` con dos números peruanos de WhatsApp separados por una coma, con código de país y sin signos ni espacios. No incluir esos datos en Git. Para preparar una base nueva, ejecutar `schema.sql` una vez. El contador solo guarda la última asignación. Las pruebas locales se ejecutan con `node --test tests/whatsapp.test.mjs` y usan datos ficticios. En la copia HTML autónoma el contacto abre la web en línea.
+
+El envío automático a los dos correos queda pendiente. La opción de correo de config.js solo abre un cliente de correo y no distribuye cotizaciones.
+
 ## Edición
 
 - En `config.js` se definen la organización, los perfiles y el correo comercial. Usa solo datos públicos. Un correo válido activa el enlace de contacto y el botón que abre el cliente de correo. Si está vacío, el visitante puede copiar, descargar o compartir el resumen si el dispositivo lo permite.

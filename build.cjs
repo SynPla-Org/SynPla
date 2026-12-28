@@ -4,7 +4,7 @@ const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const root = __dirname;
 const out = path.join(root,'dist','site');
-const files = ['index.html','style.css','config.js','app.js','sculpture.js',
+const files = ['index.html','style.css','config.js','app.js','whatsapp.js','sculpture.js',
   'assets/logo.svg','assets/logo-navy.svg','assets/catalogo.svg','assets/favicon.svg',
   'assets/manrope.woff2','assets/Manrope-LICENSE.txt','assets/synpla.png'];
 const html = fs.readFileSync(path.join(root,'index.html'),'utf8');
@@ -27,4 +27,7 @@ for (const name of files) {
   fs.mkdirSync(path.dirname(path.join(out,name)),{recursive:true});
   fs.copyFileSync(path.join(root,name),path.join(out,name));
 }
+fs.writeFileSync(path.join(out,'_routes.json'), JSON.stringify({
+  version:1, include:['/api/whatsapp'], exclude:[]
+}));
 console.log(files.length+' archivos preparados en dist/site');

@@ -92,27 +92,36 @@ $('form').onsubmit=e=>{
     field.value=field.value.trim();
     if(!field.reportValidity())return;
   }
-  const {nombre,tipo,objetivo}=Object.fromEntries(new FormData(form));
-  const msg=en?'Project inquiry — '+tipo+'\n\nName or company: '+nombre+'\n\nGoal: '+objetivo:
-    'Consulta de proyecto — '+tipo+'\n\nNombre o empresa: '+nombre+'\n\nObjetivo: '+objetivo;
+  const {nombre,tipo,objetivo,presupuesto}=Object.fromEntries(new FormData(form));
+  const msg=(en ? [
+    'Hi SYNPLA! I’d like a quote.\nService: '+tipo,
+    'Name or company: '+nombre,
+    presupuesto && 'Estimated budget: '+presupuesto,
+    'Goal: '+objetivo
+  ] : [
+    '¡Hola, SYNPLA! Quisiera una cotización.\nServicio: '+tipo,
+    'Nombre o empresa: '+nombre,
+    presupuesto && 'Presupuesto estimado: '+presupuesto,
+    'Objetivo: '+objetivo
+  ]).filter(Boolean).join('\n\n');
   $('#brief textarea').value=msg;
   if(url)URL.revokeObjectURL(url);
   url=URL.createObjectURL(new Blob([msg],{type:'text/plain;charset=utf-8'}));
   $('#download').href=url;
   if(!$('#send').hidden)$('#send').href='mailto:'+email+'?subject='+encodeURIComponent(tipo)+'&body='+encodeURIComponent(msg);
-  $('[role=status]').textContent='';
+  $('#quoteStatus').textContent='';
   $('#brief').showModal();
 };
 if(navigator.share){
   $('#share').hidden=false;
   $('#share').onclick=async()=>{
     try{await navigator.share({title:config.marca,text:$('#brief textarea').value})}
-    catch(error){if(error.name!=='AbortError')$('[role=status]').textContent=en?'Copy or download your brief.':'Copia o descarga tu resumen.'}
+    catch(error){if(error.name!=='AbortError')$('#quoteStatus').textContent=en?'Copy or download your brief.':'Copia o descarga tu resumen.'}
   };
 }
 $('#copy').onclick=async()=>{
   const box=$('#brief textarea');
-  try{await navigator.clipboard.writeText(box.value);$('[role=status]').textContent=en?'Copied.':'Resumen copiado.'}
-  catch{box.focus();box.select();$('[role=status]').textContent=en?'Use the copy command on your device.':'Usa la opción de copiar de tu dispositivo.'}
+  try{await navigator.clipboard.writeText(box.value);$('#quoteStatus').textContent=en?'Copied.':'Resumen copiado.'}
+  catch{box.focus();box.select();$('#quoteStatus').textContent=en?'Use the copy command on your device.':'Usa la opción de copiar de tu dispositivo.'}
 };
 })();
