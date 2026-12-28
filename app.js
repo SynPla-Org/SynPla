@@ -1,0 +1,118 @@
+(() => {
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],config=window.estudio;
+let en=false;
+
+function social(el,kind,user){
+  const id=(user||'').trim();
+  if(!/^[\w-]+$/.test(id)) return;
+  const a=document.createElement('a');
+  a.textContent=kind+' ↗'; a.className='link';
+  a.href=(kind==='GitHub'?'https://github.com/':'https://www.linkedin.com/in/')+id;
+  a.rel='noopener noreferrer';a.target='_blank';el.append(a);return a;
+}
+all('.team article').forEach((el,i)=>{
+  const person=config.equipo[i];
+  if(!person)return;
+  if(person.nombre.trim())el.querySelector('.symbol').textContent=person.nombre;
+  const profile=social(el,'GitHub',person.github);
+  if(profile)profile.textContent='GitHub · @'+person.github+' ↗';
+  social(el,'LinkedIn',person.linkedin);
+});
+if (/^[\w-]+$/.test(config.githubOrganizacion)) {
+  $('.org').href='https://github.com/'+config.githubOrganizacion;
+}
+const buttons=all('[data-filter]');
+buttons.forEach(btn=>btn.onclick=()=>{
+  buttons.forEach(other=>other.setAttribute('aria-pressed',String(other===btn)));
+  all('[data-kind]').forEach(card=>card.hidden=btn.dataset.filter!=='all' && card.dataset.kind!==btn.dataset.filter);
+});
+const delivered=$('#delivered');
+function simulate(){
+  $('#done').textContent=delivered.value;
+  $('#left').textContent=100-delivered.valueAsNumber;
+}
+delivered.oninput=simulate;
+simulate();
+const email=config.correo.trim();
+if(/^[^\s@?#]+@[^\s@?#]+\.[^\s@?#]+$/.test(email)){
+  $('#orgContact').hidden=true;$('#email').hidden=false;$('#email').textContent=email;$('#email').href='mailto:'+email;
+  $('#send').hidden=false;
+}
+$('#servicios .link').onclick=()=>{ $('#other').selected=true; };
+function translate(){
+  document.documentElement.lang=en?'en':'es';
+  $('#lang').textContent=en?'ES':'EN';
+  $('#lang').ariaLabel=en?'Cambiar a español':'Switch to English';
+  document.title=config.marca+(en?' — Custom software in Peru':' — Software a medida en Perú');
+  all('[data-en]').forEach(el=>{
+    if(!el.dataset.es)el.dataset.es=el.textContent;
+    el.textContent=el.dataset[en?'en':'es'];
+  });
+  all('.rail span').forEach((el,i)=>{
+    if(!el.dataset.es)el.dataset.es=el.textContent;
+    el.textContent=en?['▦  Overview','◫  Orders','◇  Inventory','▤  Production','◎  Quality'][i]:el.dataset.es;
+  });
+  all('.kpis span').forEach((el,i)=>{
+    el.firstChild.nodeValue=(en?['Batches','In plant','In QA']:['Lotes','En planta','En QA'])[i];
+  });
+}
+translate();
+$('#lang').onclick=()=>{const index=$('select').selectedIndex;en=!en;translate();$('select').selectedIndex=index};
+function menu(open){
+  $('#menu').classList.toggle('open',open);
+  $('#toggle').setAttribute('aria-expanded',String(open));$('#toggle').textContent=open?'×':'☰';
+}
+$('#toggle').onclick=()=>{
+  const open=!$('#menu').classList.contains('open');
+  menu(open);
+  if(open)$('#menu a').focus();
+};
+window.matchMedia('(max-width:820px)').addEventListener('change',()=>menu(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape' && $('#menu').classList.contains('open')){menu(false);$('#toggle').focus()}});
+document.addEventListener('click',e=>{if(!e.target.closest('#toggle'))menu(false)});
+all('[data-modal]').forEach(b=>b.onclick=()=>{
+
+  const modal=$('#'+b.dataset.modal);modal.showModal();modal.scrollTop=0;
+});
+all('dialog').forEach(d=>{
+  d.querySelectorAll('button.close,a[href="#contacto"]').forEach(el=>el.onclick=()=>{
+    if(el.matches('a'))$('select').selectedIndex=d.id==='case1'?0:d.id==='clinic'?2:1;
+    d.close();
+  });
+  d.onclick=e=>{if(e.target===d){
+    const r=d.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
+  }};
+});
+let url='';
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const form=e.target;
+  for(const field of form.querySelectorAll('input,textarea')){
+    field.value=field.value.trim();
+    if(!field.reportValidity())return;
+  }
+  const {nombre,tipo,objetivo}=Object.fromEntries(new FormData(form));
+  const msg=en?'Project inquiry — '+tipo+'\n\nName or company: '+nombre+'\n\nGoal: '+objetivo:
+    'Consulta de proyecto — '+tipo+'\n\nNombre o empresa: '+nombre+'\n\nObjetivo: '+objetivo;
+  $('#brief textarea').value=msg;
+  if(url)URL.revokeObjectURL(url);
+  url=URL.createObjectURL(new Blob([msg],{type:'text/plain;charset=utf-8'}));
+  $('#download').href=url;
+  if(!$('#send').hidden)$('#send').href='mailto:'+email+'?subject='+encodeURIComponent(tipo)+'&body='+encodeURIComponent(msg);
+  $('[role=status]').textContent='';
+  $('#brief').showModal();
+};
+if(navigator.share){
+  $('#share').hidden=false;
+  $('#share').onclick=async()=>{
+    try{await navigator.share({title:config.marca,text:$('#brief textarea').value})}
+    catch(error){if(error.name!=='AbortError')$('[role=status]').textContent=en?'Copy or download your brief.':'Copia o descarga tu resumen.'}
+  };
+}
+$('#copy').onclick=async()=>{
+  const box=$('#brief textarea');
+  try{await navigator.clipboard.writeText(box.value);$('[role=status]').textContent=en?'Copied.':'Resumen copiado.'}
+  catch{box.focus();box.select();$('[role=status]').textContent=en?'Use the copy command on your device.':'Usa la opción de copiar de tu dispositivo.'}
+};
+})();

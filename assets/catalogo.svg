@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 255 230">
+<defs>
+<linearGradient id="glass"><stop stop-color="#57645d"/><stop offset=".12" stop-color="#a3a99d"/><stop offset=".22" stop-color="#dce2cc"/><stop offset=".54" stop-color="#acb9a0"/><stop offset=".95" stop-color="#677560"/><stop offset="1" stop-color="#9caa92"/></linearGradient>
+<linearGradient id="paper"><stop stop-color="#c9c4b1"/><stop offset=".2" stop-color="#fffef0"/><stop offset=".67" stop-color="#fbf8e9"/><stop offset="1" stop-color="#c8c5b9"/></linearGradient>
+<linearGradient id="cap"><stop stop-color="#15191a"/><stop offset=".24" stop-color="#535451"/><stop offset=".8" stop-color="#282923"/><stop offset="1" stop-color="#090c09"/></linearGradient>
+<filter id="shadow"><feGaussianBlur stdDeviation="5"/></filter>
+<g id="b">
+<ellipse cx="62" cy="205" rx="62" ry="5" opacity=".32" filter="url(#shadow)"/>
+<rect x="34" y="15" width="32" height="35" rx="4" fill="url(#cap)"/>
+<path d="M34 47Q4 51 4 74v119q0 11 12 11h68q12 0 12-11V74Q96 51 66 47Z" fill="url(#glass)"/>
+<path d="M4 85Q50 90 96 85v96q-46 5-92 0Z" fill="url(#paper)"/>
+<g fill="#343531" font-family="Georgia" text-anchor="middle"><text x="50" y="116" font-size="24" letter-spacing="-2">forma</text><text x="50" y="133" font-size="6" letter-spacing="2">NATURAL</text><text x="50" y="171" font-size="7">500 mL</text></g></g></defs>
+<use href="#b" transform="translate(118 7) rotate(8 50 110)"/><use href="#b" transform="translate(25 47) scale(.85) rotate(-9 50 110)"/></svg>

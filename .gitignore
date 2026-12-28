@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.dump
+*.sql
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
