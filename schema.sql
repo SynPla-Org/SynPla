@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS rotation (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  advisor INTEGER NOT NULL CHECK (advisor IN (0,1))
+);
