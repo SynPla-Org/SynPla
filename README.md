@@ -1,8 +1,16 @@
 # SYNPLA · Portafolio del estudio
 
-[Ver el portafolio en español e inglés](https://synpla-org.github.io/)
+[Ver el portafolio en español e inglés](https://synpla.pages.dev/)
 
 Abre `index.html` en el navegador. El sitio funciona sin instalación ni servicios externos. Incluye textos en español e inglés, filtros de proyectos, un ejemplo interactivo de entregas parciales y un generador de consultas.
+
+## Publicación
+
+La rama de producción es `main` de [SynPla-Org/SynPla](https://github.com/SynPla-Org/SynPla). Cada push a esa rama activa [el flujo de Cloudflare Pages](https://github.com/SynPla-Org/SynPla/actions/workflows/pages.yml). Para trabajar en equipo, creen una rama, revisen la vista local y fusionen el cambio a main. También pueden iniciar el flujo manualmente desde Actions.
+
+Ejecuta `node build.cjs` para comprobar la sintaxis y las referencias internas y generar `dist/site/`. Si agregas recursos nuevos, inclúyelos en la lista de archivos de build.cjs. Solo esa carpeta se despliega. El HTML autónomo para compartir sin conexión se genera por separado con `node exportar.cjs`.
+
+El entorno de GitHub `production` está limitado a main. Usa los secretos `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` de ese entorno. Para renovar el acceso, usa un token con permiso de edición de Cloudflare Pages en la cuenta de SYNPLA. Nunca pegues el valor en el código, las incidencias o los registros. Para revertir una entrega, revierte el commit en main y comprueba el despliegue en Actions.
 
 ## Edición
 
