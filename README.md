@@ -2,7 +2,7 @@
 
 [Ver el portafolio en español e inglés](https://synpla.pages.dev/)
 
-Abre `index.html` en el navegador. El sitio funciona sin instalación ni servicios externos. Incluye textos en español e inglés, filtros de proyectos, un ejemplo interactivo de entregas parciales y un generador de consultas.
+Abre `index.html` en el navegador para consultar el portafolio sin instalación. Incluye textos en español e inglés, filtros de proyectos, un ejemplo interactivo de entregas parciales y un generador de consultas. El contacto por WhatsApp y el registro de cotizaciones requieren la web en línea.
 
 ## Publicación
 
@@ -20,9 +20,19 @@ El flujo lee la web pública y compara los proyectos y servicios con un document
 
 ## Contacto por WhatsApp
 
-La primera apertura de WhatsApp de cada navegador alterna los destinos. Una cookie de 30 días conserva el turno. No hay confirmación del envío en WhatsApp. El sitio prepara el mensaje en el navegador y la función solo recibe una solicitud vacía para asignar el turno. Los dos destinatarios deben saber que cualquier visitante puede obtener su teléfono al usar el botón.
+La primera apertura de WhatsApp o el primer registro de una solicitud asigna el siguiente asesor. Una cookie de 30 días conserva el turno en ese navegador. Al abrir WhatsApp, la función de reparto solo recibe una solicitud vacía y devuelve el número del asesor. El navegador prepara el mensaje y el visitante decide si lo envía en WhatsApp. Abrir el chat no crea una fila en el CRM.
 
-En Cloudflare Pages, la configuración de producción utiliza la vinculación D1 `WA_DB` y el secreto `WA_NUMBERS` con dos números peruanos de WhatsApp separados por una coma, con código de país y sin signos ni espacios. No incluir esos datos en Git. Para preparar una base nueva, ejecutar `schema.sql` una vez. El contador solo guarda la última asignación. Las pruebas locales se ejecutan con `node --test tests/whatsapp.test.mjs` y usan datos ficticios. En la copia HTML autónoma el contacto abre la web en línea.
+En Cloudflare Pages, producción utiliza la vinculación D1 `WA_DB` y el secreto `WA_NUMBERS` con dos números peruanos separados por una coma, con código de país y sin signos ni espacios. Mantén el mismo orden de asesores en el flujo privado. Para preparar una base nueva, ejecuta `schema.sql` una vez. Las pruebas locales se ejecutan con Node 24 y `node --test tests/*.test.mjs` y usan datos ficticios.
+
+## Registro opcional de cotizaciones
+
+Desde «Revisar mi solicitud», el visitante puede elegir «Prefiero que me contacten», indicar su WhatsApp con código de país, dar su consentimiento y pulsar «Registrar mi solicitud». La web espera la confirmación de registro con el mismo identificador. Si el servicio falla, siguen disponibles el resumen y el contacto directo.
+
+En producción, configura dos secretos de Cloudflare Pages exclusivos para este flujo. `CRM_WEBHOOK` contiene la URL de producción de Activepieces sin el sufijo `/sync`. `CRM_KEY` coincide con la cabecera de autenticación `X-Synpla-Key`. No uses las credenciales de NotebookLM. La URL de la hoja y las credenciales se mantienen fuera de Git y del navegador del visitante.
+
+Activepieces comprueba el ID en la columna M de la hoja privada «Solicitudes» y agrega una fila si es nueva. Se asigna una primera fecha de seguimiento tres días después de la recepción, en hora de Lima. Después de cada conversación, actualiza el estado, la próxima acción y la fecha. Conserva los encabezados y el orden de columnas. Al atender una petición de borrado, revisa también el historial de ejecuciones de Activepieces.
+
+D1 guarda el turno y metadatos para limitar intentos y evitar duplicados. Se conservan identificadores y firmas del contenido hasta la siguiente limpieza, que descarta los registros de más de 24 horas al recibir otra solicitud. Las firmas de origen se descartan después de una hora en esa misma limpieza. D1 no guarda el formulario ni la IP en texto claro.
 
 El envío automático a los dos correos queda pendiente. La opción de correo de config.js solo abre un cliente de correo y no distribuye cotizaciones.
 
@@ -37,4 +47,4 @@ El envío automático a los dos correos queda pendiente. La opción de correo de
 
 Para generar un HTML autónomo, ejecuta `node exportar.cjs`. El resultado aparece en `dist/Portafolio-SYNPLA.html`. Para alojamiento estático, también puedes usar el sitio original con sus archivos y la carpeta de recursos.
 
-Antes de publicar, revisa el canal de contacto, los enlaces, la autorización para mostrar los proyectos, ambas traducciones y la navegación en móvil. El sitio no guarda datos del formulario en un servidor.
+Antes de publicar, revisa el canal de contacto, los enlaces, la autorización para mostrar los proyectos, ambas traducciones y la navegación en móvil. Usa datos ficticios para probar el formulario.

@@ -33,7 +33,7 @@ jobs:
           package-manager-cache: false
       - name: Validar y preparar archivos públicos
         run: |
-          node --test tests/whatsapp.test.mjs
+          node --test tests/*.test.mjs
           node build.cjs
       - name: Publicar en synpla.pages.dev
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3

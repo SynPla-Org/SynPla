@@ -85,7 +85,7 @@ all('dialog').forEach(d=>{
   }};
 });
 let url='';
-$('form').onsubmit=e=>{
+$('#contacto form').onsubmit=e=>{
   e.preventDefault();
   const form=e.target;
   for(const field of form.querySelectorAll('input,textarea')){
@@ -110,8 +110,12 @@ $('form').onsubmit=e=>{
   $('#download').href=url;
   if(!$('#send').hidden)$('#send').href='mailto:'+email+'?subject='+encodeURIComponent(tipo)+'&body='+encodeURIComponent(msg);
   $('#quoteStatus').textContent='';
-  $('#brief').showModal();
+  const dialog=$('#brief');
+  dialog.dispatchEvent(new CustomEvent('review',{detail:{nombre,tipo,presupuesto,objetivo,idioma:en?'en':'es'}}));
+  dialog.showModal();
+  dialog.scrollTop=0;
 };
+$('#contacto form button[type="submit"]').disabled=false;
 if(navigator.share){
   $('#share').hidden=false;
   $('#share').onclick=async()=>{

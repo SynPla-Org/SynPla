@@ -28,6 +28,6 @@ for (const name of files) {
   fs.copyFileSync(path.join(root,name),path.join(out,name));
 }
 fs.writeFileSync(path.join(out,'_routes.json'), JSON.stringify({
-  version:1, include:['/api/whatsapp'], exclude:[]
+  version:1, include:['/api/whatsapp','/api/cotizaciones'], exclude:[]
 }));
 console.log(files.length+' archivos preparados en dist/site');
