@@ -1,0 +1,237 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {exportJWK, generateKeyPair, SignJWT} from 'jose';
+import {onRequest} from '../functions/api/hub/auth.js';
+import {requireHubUser} from '../functions/_hubauth.js';
+
+const origin='https://synpla.pages.dev';
+const clientId='123-hub.apps.googleusercontent.com';
+const owner='owner@example.org';
+const guest='invited@example.org';
+const keys=await generateKeyPair('RS256');
+const jwk={...await exportJWK(keys.publicKey),kid:'local-test',alg:'RS256',use:'sig'};
+
+function fixture(t,allow=[null,owner]) {
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  function prepare(sql,args=[]) {
+    return {
+      bind:(...values)=>prepare(sql,values),
+      first:async()=>db.prepare(sql).get(...args),
+      run:async()=>db.prepare(sql).run(...args),
+      all:()=>({results:db.prepare(sql).all(...args)})
+    };
+  }
+  const env={
+    HUB_USERS:JSON.stringify(allow), HUB_GOOGLE_CLIENT_ID:clientId,
+    WA_DB:{prepare,async batch(statements) {
+      db.exec('BEGIN');
+      try {
+        const result=statements.map(s=>s.all());
+        db.exec('COMMIT');
+        return result;
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    }}
+  };
+  t.mock.method(globalThis,'fetch',async url=>{
+    assert.equal(String(url),'https://www.googleapis.com/oauth2/v3/certs');
+    return Response.json({keys:[jwk]});
+  });
+  const ctx=(method='GET',cookie='',body,headers={})=>({
+    env,request:new Request(origin+'/api/hub/auth',{
+      method,headers:{Origin:origin,'Content-Type':'application/json','X-Synpla-Hub':'1',Cookie:cookie,...headers},
+      body:body===undefined?undefined:JSON.stringify(body)
+    })
+  });
+  const call=(...args)=>onRequest(ctx(...args));
+  const browser=async()=>{
+    const response=await call();
+    assert.equal(response.status,200);
+    assert.match(response.headers.get('Cache-Control'),/no-store/);
+    const body=await response.json();
+    assert.deepEqual(Object.keys(body).sort(),['clientId','nonce','user']);
+    assert.equal(body.user,null);
+    assert.equal(body.clientId,clientId);
+    const cookie=getCookie(response,'nonce');
+    assert.ok(!cookie.includes(body.nonce));
+    const token=(email=owner,claims={},key=keys.privateKey)=>{
+      const now=Math.floor(Date.now()/1000);
+      return new SignJWT({sub:'test-'+email,iss:'https://accounts.google.com',aud:clientId,
+        exp:now+3600,iat:now,email,email_verified:true,nonce:body.nonce,...claims})
+        .setProtectedHeader({alg:'RS256',kid:'local-test'}).sign(key);
+    };
+    const login=(credential,requestAccess=false)=>call('POST',cookie,{credential,requestAccess});
+    return {token,login,cookie};
+  };
+  const session=async (email=owner)=>{
+    const browser1=await browser();
+    const res=await browser1.login(await browser1.token(email));
+    assert.equal(res.status,200);
+    return getCookie(res,'hub');
+  };
+  const access=async email=>{
+    const user=await browser();
+    const credential=await user.token(email);
+    const req=await user.login(credential,true);
+    assert.equal(req.status,202);
+    assert.deepEqual(await req.json(),{pending:true});
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM hub_sessions WHERE subject=?').get('test-'+email).count,0);
+    return db.prepare('SELECT id FROM hub_requests WHERE email=?').get(email).id;
+  };
+  return {env,db,call,ctx,browser,session,access};
+}
+
+function getCookie(response,name) {
+  const value=response.headers.getSetCookie().find(v=>v.startsWith('__Host-synpla-'+name+'='));
+  assert.match(value,/; Path=\/; Secure; HttpOnly; SameSite=Strict/);
+  assert.doesNotMatch(value,/Domain=/i);
+  return value.split(';')[0];
+}
+
+test('Vincula el correo a Google, guarda solo el hash y revoca al cerrar sesión',async t=>{
+  const {call,ctx,db,browser,env}=fixture(t);
+  const login=await browser();
+  const credential=await login.token(owner,{iss:'accounts.google.com'});
+  const response=await login.login(credential);
+  assert.equal(response.status,200);
+  const user={name:'Darío',advisor:1,email:owner};
+  assert.deepEqual(await response.json(),{user,partner:null,requests:[]});
+  const cookie=getCookie(response,'hub');
+  assert.match(response.headers.get('Set-Cookie'),/Max-Age=43200/);
+  assert.notEqual(db.prepare('SELECT hash FROM hub_sessions').get().hash,cookie.split('=')[1]);
+  assert.equal((await login.login(credential)).status,403);
+  assert.deepEqual(await requireHubUser(ctx('GET',cookie)),user);
+  assert.deepEqual(await (await call('GET',cookie)).json(),{user,clientId,nonce:'',partner:null,requests:[]});
+  env.HUB_USERS=JSON.stringify([null,'changed@example.org']);
+  assert.equal(await requireHubUser(ctx('GET',cookie)),null);
+  env.HUB_USERS=JSON.stringify([null,owner]);
+  assert.equal((await call('DELETE',cookie)).status,200);
+  assert.equal(await requireHubUser(ctx('GET',cookie)),null);
+  const next=await browser();
+  assert.equal((await next.login(await next.token(owner,{sub:'replacement'}))).status,403);
+});
+
+test('Comprueba firma, emisor, audiencia, fecha, correo, sujeto y desafío de un solo uso',async t=>{
+  const {browser,call,db}=fixture(t);
+  const a=await browser();
+  const b=await browser();
+  const credential=await a.token();
+  assert.equal((await call('POST','',{credential})).status,403);
+  assert.equal((await b.login(credential)).status,403);
+  assert.equal((await a.login(await a.token(owner,{},(await generateKeyPair('RS256')).privateKey))).status,403);
+  for (const change of [
+    {iss:'https://example.org'}, {aud:'other'}, {aud:[clientId,'other']}, {azp:'other'},
+    {email_verified:false},{email_verified:'true'}, {sub:''}, {sub:undefined}, {nonce:'invalid'},
+    {exp:0},{exp:undefined},{iat:undefined},{iat:1},{iat:Math.floor(Date.now()/1000)+3600}
+  ]) assert.equal((await a.login(await a.token(owner,change))).status,403);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_sessions').get().n,0);
+  assert.equal((await a.login(credential)).status,200);
+  assert.equal((await a.login(credential)).status,403);
+});
+
+test('Solicitar acceso es voluntario y solo el propietario puede aprobar o revocar al socio',async t=>{
+  const {call,ctx,db,browser,session}=fixture(t);
+  const first=await browser();
+  const credential=await first.token(guest);
+  const notInvited=await first.login(credential);
+  assert.equal(notInvited.status,403);
+  assert.deepEqual(await notInvited.json(),{error:'not_invited',requestable:true,email:guest});
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_requests').get().n,0);
+  assert.equal((await first.login(credential,true)).status,202);
+  assert.equal(await requireHubUser(ctx('GET',first.cookie)),null);
+  const pending=await browser();
+  assert.deepEqual(await (await pending.login(await pending.token(guest))).json(),{error:'pending',email:guest});
+  const admin=await session();
+  const getProfile=async()=> (await call('GET',admin)).json();
+  const {requests}=await getProfile();
+  assert.equal(requests.length,1);
+  const [{id,email}]=requests;
+  assert.equal(email,guest);
+  assert.equal((await call('PATCH','',{action:'approve',id})).status,403);
+  assert.equal((await call('PATCH',admin,{action:'approve',id})).status,200);
+  assert.equal((await call('PATCH',admin,{action:'approve',id})).status,409);
+  assert.equal((await getProfile()).partner,guest);
+  const partner=await session(guest);
+  const second=await session(guest);
+  const partnerUser={name:'Ian',email:guest,advisor:0};
+  assert.deepEqual(await (await call('GET',partner)).json(),{user:partnerUser,clientId,nonce:''});
+  assert.equal((await call('PATCH',partner,{action:'revoke',id:guest})).status,403);
+  assert.equal((await call('PATCH',admin,{action:'revoke',id:'other@example.org'})).status,409);
+  const blocked=await browser();
+  assert.equal((await blocked.login(await blocked.token(guest,{sub:'another-sub'}))).status,403);
+  assert.equal((await blocked.login(await blocked.token('other@example.org'),true)).status,403);
+  assert.equal((await call('PATCH',admin,{action:'revoke',id:guest})).status,200);
+  assert.equal(await requireHubUser(ctx('GET',partner)),null);
+  assert.equal(await requireHubUser(ctx('GET',second)),null);
+  assert.equal((await getProfile()).partner,null);
+});
+
+test('Declinar o caducar solicitudes impide que se aprueben más adelante',async t=>{
+  const {call,access,db,session,ctx}=fixture(t);
+  const admin=await session();
+  const id=await access(guest);
+  assert.equal((await call('PATCH',admin,{action:'decline',id})).status,200);
+  assert.equal((await call('PATCH',admin,{action:'approve',id})).status,409);
+  const expired=await access(guest);
+  db.prepare('UPDATE hub_requests SET expires=1').run();
+  assert.equal((await call('PATCH',admin,{action:'approve',id:expired})).status,409);
+  db.prepare('UPDATE hub_sessions SET expires=1').run();
+  assert.equal(await requireHubUser(ctx('GET',admin)),null);
+  assert.equal((await call('PATCH',admin,{action:'decline',id:expired})).status,403);
+});
+
+test('Requiere origen, cabecera y configuración válidos, limita el tamaño y los intentos',async t=>{
+  const {env,call,browser,db}=fixture(t);
+  for (const method of ['POST','PATCH','DELETE']) {
+    for (const override of [{Origin:''},{Origin:'https://example.org'},{'X-Synpla-Hub':''}])
+      assert.equal((await call(method,'',{},override)).status,403);
+  }
+  assert.equal((await call('POST','',{credential:'x'.repeat(17000)})).status,413);
+  assert.equal((await call('POST','',{}, {'Content-Type':'text/plain'})).status,415);
+  assert.equal((await call('PUT')).status,405);
+  const anon=await browser();
+  db.prepare('UPDATE hub_challenges SET expires=1').run();
+  assert.equal((await anon.login(await anon.token())).status,403);
+  const a=await browser();
+  for (let i=0;i<30;i++) assert.equal((await a.login('invalid')).status,403);
+  assert.equal((await a.login('invalid')).status,429);
+  for (const config of [undefined,'broken',[],[null,null],[owner,owner],['wrong',owner]]) {
+    env.HUB_USERS=JSON.stringify(config);
+    assert.equal((await call()).status,503);
+  }
+  env.HUB_USERS=JSON.stringify([null,owner]);
+  env.HUB_GOOGLE_CLIENT_ID='';
+  assert.equal((await call()).status,503);
+});
+
+test('Con los dos correos preconfigurados solo se admiten los dos sujetos vinculados',async t=>{
+  const {session,ctx,browser}=fixture(t,[guest,owner]);
+  assert.equal((await requireHubUser(ctx('GET',await session(guest)))).advisor,0);
+  assert.equal((await requireHubUser(ctx('GET',await session(owner)))).advisor,1);
+  const other=await browser();
+  assert.deepEqual(await (await other.login(await other.token('other@example.org'),true)).json(),{error:'forbidden'});
+});
+
+test('Dos inicios simultáneos no reutilizan el desafío y dos aprobaciones no crean un tercer usuario',async t=>{
+  const {browser,call,access,db}=fixture(t);
+  const manager=await browser();
+  const credential=await manager.token();
+  const login=await Promise.all([manager.login(credential),manager.login(credential)]);
+  assert.deepEqual(login.map(r=>r.status).sort(),[200,403]);
+  const admin=getCookie(login.find(r=>r.ok),'hub');
+  const first=await access(guest);
+  const second=await access('another@example.org');
+  const results=await Promise.all([first,second].map(id=>call('PATCH',admin,{action:'approve',id})));
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_accounts').get().n,2);
+  const profile=await (await call('GET',admin)).json();
+  assert.equal(profile.requests.length,0);
+  assert.equal((await call('PATCH',admin,{action:'revoke',id:profile.partner})).status,200);
+  const replacement=await access('replacement@example.org');
+  assert.equal((await call('PATCH',admin,{action:'approve',id:replacement})).status,200);
+  assert.equal((await (await call('GET',admin)).json()).partner,'replacement@example.org');
+});

@@ -18,3 +18,28 @@ CREATE TABLE IF NOT EXISTS crm_attempts (
   source TEXT NOT NULL,
   created INTEGER NOT NULL
 );
+
+-- Solo los dos asesores autenticados pueden consultar los datos del Hub.
+CREATE TABLE IF NOT EXISTS hub_clients (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL, service TEXT NOT NULL,
+  budget TEXT NOT NULL, detail TEXT NOT NULL, advisor INTEGER NOT NULL CHECK(advisor IN (0,1)),
+  stage TEXT NOT NULL CHECK(stage IN ('new','contacted','quoted','negotiation','won','lost')),
+  followUp TEXT NOT NULL, nextAction TEXT NOT NULL, createdAt TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1, intake_hash TEXT, intake_advisor INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS hub_quotes (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE,
+  clientId TEXT NOT NULL REFERENCES hub_clients(id), title TEXT NOT NULL,
+  description TEXT NOT NULL, currency TEXT NOT NULL CHECK(currency IN ('PEN','USD')),
+  cents INTEGER NOT NULL CHECK(cents BETWEEN 1 AND 9999999999),
+  status TEXT NOT NULL CHECK(status IN ('draft','sent','accepted','rejected')),
+  validUntil TEXT NOT NULL, createdAt TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1
+);
+
+-- Conserva la solicitud original solo si sigue pendiente de confirmación en Sheets.
+CREATE TABLE IF NOT EXISTS crm_outbox (
+  id TEXT PRIMARY KEY REFERENCES hub_clients(id), payload TEXT NOT NULL,
+  advisor INTEGER NOT NULL, created INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+  next_try INTEGER NOT NULL DEFAULT 0
+);

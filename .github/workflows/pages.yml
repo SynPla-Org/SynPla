@@ -33,6 +33,8 @@ jobs:
           package-manager-cache: false
       - name: Validar y preparar archivos públicos
         run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          npm run check
           node --test tests/*.test.mjs
           node build.cjs
       - name: Publicar en synpla.pages.dev

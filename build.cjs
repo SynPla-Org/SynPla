@@ -22,12 +22,32 @@ for (const name of files) {
   if (!info.isFile() || !info.size) throw Error('Archivo inválido '+name);
   if (name.endsWith('.js')) execFileSync(process.execPath,['--check',file],{stdio:'inherit'});
 }
+// Preparar el Hub en memoria antes de reemplazar la última compilación.
+const hubOut = path.join(out,'hub');
+const {outputFiles} = require('esbuild').buildSync({
+  absWorkingDir:root, entryPoints:['hub/main.tsx'], outdir:hubOut, entryNames:'app-[hash]',
+  tsconfig:'tsconfig.json', jsx:'automatic', bundle:true, format:'esm', target:'es2022',
+  minify:true, write:false, legalComments:'eof', external:['/assets/*'],
+  define:{'process.env.NODE_ENV':'"production"'}
+});
+function hubAsset(extension) {
+  const asset=outputFiles.find(file=>path.extname(file.path)===extension);
+  if (!asset?.contents.length) throw Error('Falta el archivo '+extension+' de SYNPLA Hub');
+  return path.basename(asset.path);
+}
+const hubHtml=fs.readFileSync(path.join(root,'hub','index.html'),'utf8')
+  .replace('{{script}}',hubAsset('.js')).replace('{{style}}',hubAsset('.css'));
+
 fs.rmSync(out,{recursive:true,force:true});
 for (const name of files) {
   fs.mkdirSync(path.dirname(path.join(out,name)),{recursive:true});
   fs.copyFileSync(path.join(root,name),path.join(out,name));
 }
+fs.mkdirSync(hubOut,{recursive:true});
+for (const file of outputFiles) fs.writeFileSync(file.path,file.contents);
+fs.writeFileSync(path.join(hubOut,'index.html'),hubHtml);
+fs.copyFileSync(path.join(root,'hub','headers.txt'),path.join(out,'_headers'));
 fs.writeFileSync(path.join(out,'_routes.json'), JSON.stringify({
-  version:1, include:['/api/whatsapp','/api/cotizaciones'], exclude:[]
+  version:1, include:['/api/whatsapp','/api/cotizaciones','/api/hub/*'], exclude:[]
 }));
-console.log(files.length+' archivos preparados en dist/site');
+console.log(files.length+' archivos del portafolio y SYNPLA Hub preparados en dist/site');

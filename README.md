@@ -8,7 +8,7 @@ Abre `index.html` en el navegador para consultar el portafolio sin instalación.
 
 La rama de producción es `main` de [SynPla-Org/SynPla](https://github.com/SynPla-Org/SynPla). Cada push a esa rama activa [el flujo de Cloudflare Pages](https://github.com/SynPla-Org/SynPla/actions/workflows/pages.yml). Para trabajar en equipo, creen una rama, revisen la vista local y fusionen el cambio a main. También pueden iniciar el flujo manualmente desde Actions.
 
-Ejecuta `node build.cjs` para comprobar la sintaxis y las referencias internas y generar `dist/site/`. Si agregas recursos nuevos, inclúyelos en la lista de archivos de build.cjs. Solo esa carpeta se despliega. El HTML autónomo para compartir sin conexión se genera por separado con `node exportar.cjs`.
+Usa Node 24. Instala las dependencias con `npm ci --ignore-scripts`. Ejecuta `npm run check`, `npm test` y `npm run build` para comprobar los tipos, las rutas y el código y generar `dist/site/`. Incluye nuevos recursos públicos en la lista de archivos de build.cjs. El HTML autónomo del portafolio se genera por separado con `node exportar.cjs`.
 
 El entorno de GitHub `production` está limitado a main. Usa los secretos `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` de ese entorno. Para renovar el acceso, usa un token con permiso de edición de Cloudflare Pages en la cuenta de SYNPLA. Nunca pegues el valor en el código, las incidencias o los registros. Para revertir una entrega, revierte el commit en main y comprueba el despliegue en Actions.
 
@@ -30,9 +30,19 @@ Desde «Revisar mi solicitud», el visitante puede elegir «Prefiero que me cont
 
 En producción, configura dos secretos de Cloudflare Pages exclusivos para este flujo. `CRM_WEBHOOK` contiene la URL de producción de Activepieces sin el sufijo `/sync`. `CRM_KEY` coincide con la cabecera de autenticación `X-Synpla-Key`. No uses las credenciales de NotebookLM. La URL de la hoja y las credenciales se mantienen fuera de Git y del navegador del visitante.
 
-Activepieces comprueba el ID en la columna M de la hoja privada «Solicitudes» y agrega una fila si es nueva. Se asigna una primera fecha de seguimiento tres días después de la recepción, en hora de Lima. Después de cada conversación, actualiza el estado, la próxima acción y la fecha. Conserva los encabezados y el orden de columnas. Al atender una petición de borrado, revisa también el historial de ejecuciones de Activepieces.
+El registro se confirma al guardar en D1. La primera fecha de seguimiento es tres días después de la recepción, en hora de Lima. El estado, el responsable y las acciones se gestionan en el Hub. Se conserva el turno original de WhatsApp al reintentar. El registro manual de clientes y cotizaciones queda en el Hub.
 
-D1 guarda el turno y metadatos para limitar intentos y evitar duplicados. Se conservan identificadores y firmas del contenido hasta la siguiente limpieza, que descarta los registros de más de 24 horas al recibir otra solicitud. Las firmas de origen se descartan después de una hora en esa misma limpieza. D1 no guarda el formulario ni la IP en texto claro.
+Activepieces recibe una copia de las solicitudes del portafolio. Comprueba el ID en la columna M de la hoja privada «Solicitudes» y agrega una fila si es nueva. Los cambios posteriores en la hoja o el Hub son independientes. La cola `crm_outbox` se procesa con actividad del formulario o del Hub y permite hasta cinco intentos. Si se agotan, revisa las ejecuciones y los pendientes antes de reintentar. Las solicitudes anteriores al despliegue del Hub no se migran automáticamente.
+
+D1 conserva las fichas de clientes y cotizaciones. La limpieza de los límites del formulario se ejecuta con la siguiente solicitud, al superar una hora para las firmas de origen y 24 horas para las reservas de envío. Para atender un pedido de eliminación, revisa también las cotizaciones asociadas, las copias pendientes, la hoja y el historial de Activepieces.
+
+## SYNPLA Hub
+
+El [Hub](https://synpla.pages.dev/hub/) requiere una cuenta de Google autorizada. El panel muestra seguimientos, clientes por etapa e importes aceptados por moneda. En Clientes puedes arrastrar una ficha o usar el selector de etapa. En Cotizaciones puedes guardar borradores, modificar estados y abrir la vista de impresión para generar un PDF. Una cotización aceptada no acredita un pago ni cierra la ficha por sí sola.
+
+El acceso usa Google Identity Services y las funciones `/api/hub/auth` y `/api/hub/data`. Configura un cliente web de Google con el origen JavaScript exacto del sitio, sin ruta. Usa solo identificación básica. Declara en Cloudflare el identificador público `HUB_GOOGLE_CLIENT_ID` y el secreto `HUB_USERS` con un arreglo JSON de dos posiciones. En la primera usa `null` para activar la solicitud de acceso, en la segunda el correo de Google del administrador. No incluyas credenciales, datos de clientes ni correos del equipo en Git. Las tablas se crean en la vinculación D1 `WA_DB` al primer uso.
+
+El socio entra con su cuenta y selecciona «Solicitar acceso». El administrador debe verificar por otro canal que el correo pertenece al socio y aprobarlo en «Accesos del equipo». Las solicitudes pendientes vencen a las 72 horas. Solo se admite un socio activo. Al revocarlo, se invalidan sus sesiones. La sesión dura hasta 12 horas. El acceso al Hub no concede permisos en Drive, Cloudflare ni GitHub.
 
 El envío automático a los dos correos queda pendiente. La opción de correo de config.js solo abre un cliente de correo y no distribuye cotizaciones.
 

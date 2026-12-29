@@ -1,4 +1,5 @@
 import {advisorCookie, checkRequest, nextAdvisor, reply, savedAdvisor} from '../_contact.js';
+import {configuredCRM,dispatchCRM,hubSchema,readJSON} from '../_hubdata.js';
 
 const services = new Set([
   'Sistema empresarial', 'Business software',
@@ -18,24 +19,6 @@ const hour = 60 * minute;
 const day = 24 * hour;
 const unavailable = headers => reply(503, {error:'unavailable'}, headers);
 
-// Limitar también las peticiones que no declaran Content-Length.
-async function readBody(request) {
-  const bytes = new Uint8Array(maxBytes);
-  const reader = request.body.getReader();
-  let size = 0;
-  for (;;) {
-    const {done, value} = await reader.read();
-    if (done) break;
-    if (size + value.length > maxBytes) {
-      await reader.cancel();
-      return null;
-    }
-    bytes.set(value, size);
-    size += value.length;
-  }
-  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,size)));
-}
-
 function validate(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return;
   const {id,nombre,tipo,presupuesto='',objetivo,telefono,idioma,consentimiento,web} = body;
@@ -46,6 +29,11 @@ function validate(body) {
       typeof telefono !== 'string' || !/^\+[1-9][0-9]{7,14}$/.test(telefono) ||
       !validText(nombre,100) || !nombre.trim() || !validText(presupuesto,65) ||
       !validText(objetivo,900) || !objetivo.trim()) return;
+  return {id:id.toLowerCase(),nombre:nombre.trim(),tipo,presupuesto:presupuesto.trim(),
+    objetivo:objetivo.trim(),telefono,idioma,consentimiento:true};
+}
+
+function forSheets({id,nombre,tipo,presupuesto,objetivo,telefono,idioma}) {
   // Sheets recibe texto literal. Proteger también exportaciones a CSV.
   const safe = text => text.trim().replace(/^[=+@-]/, "'$&");
   return {id:id.toLowerCase(), nombre:safe(nombre), tipo, presupuesto:safe(presupuesto),
@@ -64,10 +52,11 @@ async function digests(key, ip, data) {
 }
 
 // D1 ejecuta todo el lote en una transacción. Solo el intento que conserva la reserva
-// puede asignar un turno y contactar con Activepieces. No guardamos el formulario ni la IP.
-async function reserve(db, {id, fingerprint, source, saved, attempt, now}) {
+// asigna un turno y registra el cliente y su envío pendiente. La IP nunca se almacena en claro.
+async function reserve(db, {id, fingerprint, source, saved, attempt, now, data, payload}) {
   const sql = (statement,...args) => args.length ? db.prepare(statement).bind(...args) : db.prepare(statement);
   const result = await db.batch([
+    ...hubSchema(db),
     sql(`CREATE TABLE IF NOT EXISTS rotation (
       id INTEGER PRIMARY KEY CHECK (id = 1), advisor INTEGER NOT NULL CHECK (advisor IN (0,1)))`),
     sql(`CREATE TABLE IF NOT EXISTS crm_requests (
@@ -79,84 +68,66 @@ async function reserve(db, {id, fingerprint, source, saved, attempt, now}) {
     sql('DELETE FROM crm_attempts WHERE created <= ?', now-hour),
     sql(`INSERT INTO crm_requests (id,fingerprint,created,advisor,attempt,locked_until)
         SELECT ?,?,?,?,?,?
-        WHERE (SELECT COUNT(*) FROM crm_attempts) < 30
+        WHERE NOT EXISTS (SELECT 1 FROM hub_clients WHERE id=?)
+          AND (SELECT COUNT(*) FROM crm_attempts) < 30
           AND (SELECT COUNT(*) FROM crm_attempts WHERE source=? AND created>?) < 5
         ON CONFLICT(id) DO UPDATE SET attempt=excluded.attempt, locked_until=excluded.locked_until
         WHERE confirmed=0 AND fingerprint=excluded.fingerprint AND locked_until<=?`,
-      id,fingerprint,now,saved,attempt,now+minute,source,now-15*minute,now),
+      id,fingerprint,now,saved,attempt,now+minute,id,source,now-15*minute,now),
     sql(`INSERT INTO crm_attempts (source,created)
         SELECT ?,? FROM crm_requests WHERE id=? AND attempt=?`,source,now,id,attempt),
     sql(nextAdvisor('EXISTS (SELECT 1 FROM crm_requests WHERE id=? AND attempt=? AND advisor IS NULL)'),
       id,attempt),
     sql(`UPDATE crm_requests SET advisor=(SELECT advisor FROM rotation WHERE id=1)
         WHERE id=? AND attempt=? AND advisor IS NULL`,id,attempt),
-    sql('SELECT * FROM crm_requests WHERE id=?', id)
+    // Hora de Lima (UTC-5). Un reintento no sustituye cambios hechos por un asesor.
+    sql(`INSERT INTO hub_clients
+        (id,name,phone,service,budget,detail,advisor,stage,followUp,nextAction,createdAt,intake_hash,intake_advisor)
+        SELECT id,?,?,?,?,?,advisor,'new',date(created/1000,'unixepoch','-5 hours','+3 days'),
+          'Contactar por WhatsApp',strftime('%Y-%m-%dT%H:%M:%fZ',created/1000.0,'unixepoch'),fingerprint,advisor
+        FROM crm_requests WHERE id=? AND fingerprint=? AND (attempt=? OR confirmed=1)
+        ON CONFLICT(id) DO NOTHING`,
+      data.nombre,data.telefono,data.tipo,data.presupuesto,data.objetivo,id,fingerprint,attempt),
+    sql(`INSERT INTO crm_outbox (id,payload,advisor,created)
+        SELECT id,?,advisor,created FROM crm_requests WHERE id=? AND attempt=? AND confirmed=0`,
+      JSON.stringify(payload),id,attempt),
+    sql(`SELECT intake_hash AS fingerprint,intake_advisor AS advisor,1 AS registered
+        FROM hub_clients WHERE id=?
+        UNION ALL SELECT fingerprint,advisor,0 AS registered FROM crm_requests WHERE id=?
+        ORDER BY registered DESC LIMIT 1`,id,id)
   ]);
   return result.at(-1).results[0];
 }
 
-const lima = new Intl.DateTimeFormat('en-GB', {
-  timeZone:'America/Lima', year:'numeric', month:'2-digit', day:'2-digit',
-  hour:'2-digit', minute:'2-digit', hourCycle:'h23'
-});
-function timestamp(time) {
-  const part = Object.fromEntries(lima.formatToParts(time).map(({type,value})=>[type,value]));
-  return part.year+'-'+part.month+'-'+part.day+' '+part.hour+':'+part.minute;
-}
-
-async function deliver(env, data, row) {
-  const response = await fetch(env.CRM_WEBHOOK.replace(/\/$/,'')+'/sync', {
-    method:'POST', redirect:'error', signal:AbortSignal.timeout(28000),
-    headers:{'Content-Type':'application/json','X-Synpla-Key':env.CRM_KEY},
-    body:JSON.stringify({...data, asesor:row.advisor, fecha:timestamp(row.created),
-      seguimiento:timestamp(row.created + 3*day).slice(0,10)})
-  });
-  if (!response.ok) return false;
-  const receipt = await response.json();
-  return receipt?.ok === true && receipt.id === data.id;
-}
-
-export async function onRequest({request, env}) {
+export async function onRequest(ctx) {
+  const {request,env} = ctx;
   const error = checkRequest(request);
   if (error) return error;
-  if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
-    return reply(415,{error:'type'});
-  }
-  if (Number(request.headers.get('Content-Length')) > maxBytes) return reply(413,{error:'size'});
-  let data;
-  try {
-    const body = await readBody(request);
-    if (body === null) return reply(413,{error:'size'});
-    data = validate(body);
-  } catch {
-    return reply(400,{error:'invalid'});
-  }
+  const input = await readJSON(request,maxBytes);
+  if (input.error) return input.error;
+  const data = validate(input.body);
   if (!data) return reply(400,{error:'invalid'});
-  if (!env.WA_DB || !/^https:\/\/cloud\.activepieces\.com\/api\/v1\/webhooks\/[\w-]+\/?$/.test(env.CRM_WEBHOOK) ||
-      !/^[\x21-\x7e]{16,256}$/.test(env.CRM_KEY)) return unavailable();
+  if (!env.WA_DB || !configuredCRM(env)) return unavailable();
 
   let headers = {};
   try {
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-    const [source,fingerprint] = await digests(env.CRM_KEY,ip,data);
+    const payload = forSheets(data);
+    const [source,fingerprint] = await digests(env.CRM_KEY,ip,payload);
     const now = Date.now();
     const saved = savedAdvisor(request);
     const attempt = crypto.randomUUID();
     const {id} = data;
-    const row = await reserve(env.WA_DB,{id,fingerprint,source,saved,attempt,now});
+    const row = await reserve(env.WA_DB,{id,fingerprint,source,saved,attempt,now,data,payload});
     const limited = () => reply(429,{error:'limit'},{'Retry-After':'900'});
     if (!row) return limited();
     if (row.fingerprint !== fingerprint) return reply(409,{error:'conflict'});
+    if (!row.registered) return reply(409,{error:'pending'});
     if (row.advisor !== 0 && row.advisor !== 1) return unavailable();
     if (row.advisor !== saved) headers = advisorCookie(row.advisor);
-    if (row.confirmed) return reply(200,{ok:true,id},headers);
-    if (row.attempt !== attempt) {
-      return row.locked_until > now ? reply(409,{error:'pending'},headers) : limited();
-    }
-    const confirmed = await deliver(env,data,row).catch(()=>false);
-    await env.WA_DB.prepare(`UPDATE crm_requests SET confirmed=?,locked_until=0
-      WHERE id=? AND attempt=?`).bind(confirmed ? 1 : 0,id,attempt).run();
-    return confirmed ? reply(200,{ok:true,id},headers) : unavailable(headers);
+    // El acuse público corresponde al guardado duradero en el Hub.
+    await dispatchCRM(ctx,id);
+    return reply(200,{ok:true,id},headers);
   } catch {
     return unavailable(headers);
   }

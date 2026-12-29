@@ -53,7 +53,7 @@ function setup(t) {
         'CF-Connecting-IP':ip,...headers},
       body:chat || method==='GET' ? undefined : raw ?? JSON.stringify({...fields,id:makeId(),...input})
     });
-    return (chat?whatsapp:onRequest)({request,env});
+    return (chat?whatsapp:onRequest)({request,env,waitUntil:options.waitUntil});
   };
   return {db,env,route,mock, payload:(i=0)=>JSON.parse(mock.mock.calls[i].arguments[1].body)};
 }
@@ -74,6 +74,15 @@ test('Crea el esquema, envía solo datos autorizados y calcula las fechas de Lim
   assert.ok(init.signal instanceof AbortSignal);
   const {web,...expected} = fields;
   assert.deepEqual(payload(),{...expected,id,asesor:0,fecha:'2025-12-31 23:15',seguimiento:'2026-01-03'});
+  const client = db.prepare('SELECT * FROM hub_clients WHERE id=?').get(id);
+  assert.equal(client.name,fields.nombre);
+  assert.equal(client.detail,fields.objetivo);
+  assert.equal(client.advisor,payload().asesor);
+  assert.equal(client.createdAt,'2026-01-01T04:15:00.000Z');
+  assert.equal(client.followUp,payload().seguimiento);
+  assert.equal(client.stage,'new');
+  assert.equal(client.version,1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM crm_outbox').get().n,0);
   const metadata = JSON.stringify(['crm_attempts','crm_requests'].map(table=>db.prepare('SELECT * FROM '+table).all()));
   for (const value of [ip,fields.nombre,fields.telefono,fields.objetivo,fields.presupuesto,env.CRM_KEY]) {
     assert.ok(!metadata.includes(value));
@@ -140,29 +149,43 @@ test('Protege los textos que pueden interpretarse como fórmulas sin alterar el 
   assert.equal(payload().telefono,fields.telefono);
 });
 
-test('Exige un acuse exacto, permite reintentar y reutiliza la asignación tras fallos',async t=>{
-  const {route,mock,payload} = setup(t);
+test('Confirma el Hub, conserva la cola hasta un acuse exacto y respeta las esperas',async t=>{
+  const {route,mock,payload,db} = setup(t);
+  let now = Date.now();
+  t.mock.method(Date,'now',()=>now);
   const id = makeId();
   mock.mock.mockImplementationOnce(async()=>new Response('falló',{status:503}),0);
   mock.mock.mockImplementationOnce(async()=>Response.json({ok:true,id:makeId()}),1);
   mock.mock.mockImplementationOnce(async()=>Response.json({id,ok:'true'}),2);
   mock.mock.mockImplementationOnce(async()=>{throw new Error('timeout')},3);
   const first = await route({id});
-  assert.equal(first.status,503);
+  assert.equal(first.status,200);
   assert.ok(cookie(first));
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_clients').get().n,1);
+  db.prepare("UPDATE hub_clients SET advisor=1,name='Cambio interno',version=2 WHERE id=?").run(id);
   const chat = await route({},{chat:true,headers:{Cookie:cookie(first)}});
   assert.equal((await chat.json()).phone,'51900000001');
-  for(let i=1;i<4;i++)assert.equal((await route({id})).status,503);
+  for(const [i,minutes] of [1,5,30,180].entries()) {
+    assert.equal(db.prepare('SELECT attempts FROM crm_outbox').get().attempts,i+1);
+    now+=minutes*60000-1;
+    assert.equal((await route({id})).status,200);
+    assert.equal(mock.mock.callCount(),i+1);
+    now++;
+    assert.equal((await route({id})).status,200);
+  }
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM crm_outbox').get().n,0);
+  now+=86400000;
   assert.equal((await route({id})).status,200);
-  assert.equal((await route({id})).status,200);
+  assert.equal(db.prepare('SELECT name FROM hub_clients').get().name,'Cambio interno');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_clients').get().n,1);
   assert.equal((await route({id,nombre:'Cambio'})).status,409);
   assert.equal(mock.mock.callCount(),5);
   for (let i=1;i<5;i++)assert.deepEqual(payload(i),payload());
   assert.equal((await (await route({},{chat:true})).json()).phone,'51900000002');
 });
 
-test('Evita el doble envío de solicitudes simultáneas y recupera la confirmación',async t=>{
-  const {route,mock} = setup(t);
+test('Responde al guardar en D1 sin esperar a Sheets y evita dos envíos simultáneos',async t=>{
+  const {route,mock,db} = setup(t);
   const id=makeId();
   const gate = Promise.withResolvers();
   const entered = Promise.withResolvers();
@@ -171,13 +194,50 @@ test('Evita el doble envío de solicitudes simultáneas y recupera la confirmaci
     await gate.promise;
     return Response.json({ok:true,id});
   });
-  const first=route({id});
+  let work;
+  const first=await route({id},{waitUntil:p=>{work=p;}});
+  assert.equal(first.status,200);
   await entered.promise;
-  assert.equal((await route({id})).status,409);
+  assert.equal((await route({id})).status,200);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM crm_outbox').get().n,1);
   gate.resolve();
-  assert.equal((await first).status,200);
+  await work;
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM crm_outbox').get().n,0);
   assert.equal((await route({id})).status,200);
   assert.equal(mock.mock.callCount(),1);
+});
+
+test('Detiene los reintentos a los cinco fallos sin perder el original',async t=>{
+  const {route,mock,db} = setup(t);
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  mock.mock.mockImplementation(async()=>{throw Error('timeout')});
+  const id=makeId();
+  for(let i=0;i<8;i++) {
+    assert.equal((await route({id})).status,200);
+    now+=86400000;
+  }
+  assert.equal(mock.mock.callCount(),5);
+  const pending=db.prepare('SELECT * FROM crm_outbox').get();
+  assert.equal(pending.attempts,5);
+  assert.equal(JSON.parse(pending.payload).id,id);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_clients').get().n,1);
+});
+
+test('Si el lote D1 falla no confirma, no consume turno ni envía a Sheets',async t=>{
+  const {route,mock,db} = setup(t);
+  db.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
+  db.exec("CREATE TRIGGER fail BEFORE INSERT ON crm_outbox BEGIN SELECT RAISE(ABORT,'error'); END");
+  const id=makeId();
+  const res=await route({id});
+  assert.equal(res.status,503);
+  assert.equal(cookie(res),undefined);
+  assert.equal(mock.mock.callCount(),0);
+  for(const table of ['hub_clients','crm_outbox','rotation','crm_requests','crm_attempts']) {
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,0);
+  }
+  db.exec('DROP TRIGGER fail');
+  assert.equal((await route({id})).status,200);
 });
 
 test('Los topes por IP y globales no consumen otros turnos. Caducan los metadatos',async t=>{
