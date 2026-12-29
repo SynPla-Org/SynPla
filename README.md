@@ -38,7 +38,7 @@ D1 conserva las fichas de clientes y cotizaciones. La limpieza de los límites d
 
 ## SYNPLA Hub
 
-El [Hub](https://synpla.pages.dev/hub/) requiere una cuenta de Google autorizada. El panel muestra seguimientos, clientes por etapa e importes aceptados por moneda. En Clientes puedes arrastrar una ficha o usar el selector de etapa. En Cotizaciones puedes guardar borradores, modificar estados y abrir la vista de impresión para generar un PDF. Una cotización aceptada no acredita un pago ni cierra la ficha por sí sola.
+El [Hub](https://synpla.pages.dev/hub/) requiere una cuenta de Google autorizada. El panel muestra seguimientos, clientes por etapa, vencimientos e importes aceptados por moneda. En Clientes puedes arrastrar una ficha o usar el selector de etapa. Una cotización aceptada crea un proyecto. El registro del pago y el cierre de la oportunidad son decisiones independientes.
 
 El acceso usa Google Identity Services y las funciones `/api/hub/auth` y `/api/hub/data`. Configura un cliente web de Google con el origen JavaScript exacto del sitio, sin ruta. Usa solo identificación básica. Declara en Cloudflare el identificador público `HUB_GOOGLE_CLIENT_ID` y el secreto `HUB_USERS` con un arreglo JSON de dos posiciones. En la primera usa `null` para activar la solicitud de acceso, en la segunda el correo de Google del administrador. No incluyas credenciales, datos de clientes ni correos del equipo en Git. Las tablas se crean en la vinculación D1 `WA_DB` al primer uso.
 
@@ -53,6 +53,26 @@ El flujo privado «SYNPLA · Avisos de cotización» usa una conexión de Gmail 
 Guarda en los secretos de Cloudflare Pages `MAIL_WEBHOOK` con la URL de producción del flujo sin `/sync` y `MAIL_KEY` con la clave exclusiva de la cabecera `X-Synpla-Key`. Tras cambiar los secretos, vuelve a desplegar. En «Accesos del equipo», el administrador puede enviar una prueba a su propia cuenta cada diez minutos. La prueba no crea registros comerciales.
 
 En D1, `hub_mail` conserva una fila por solicitud. Una fila `pending` se procesa con actividad del formulario o del Hub. El estado `sent` indica que el flujo confirmó el envío y `skipped` indica que se omitió por falta de acceso. Si persiste `unconfirmed`, revisa el historial del flujo y los correos enviados antes de repetir el envío. Ante una respuesta incierta se evita el reintento automático para prevenir duplicados.
+
+### Cotizador y propuesta en PDF
+
+En [Cotizaciones](https://synpla.pages.dev/hub/#cotizaciones), abre «Cotizador». Selecciona el tipo de producto y la moneda. La tarifa empieza vacía. Ajusta las horas de ejemplo, desmarca partidas o agrega funcionalidades propias y escribe tu tarifa en la moneda elegida. El cálculo redondea al céntimo cada partida antes de sumarlas. Cambiar de moneda vacía la tarifa y no hace una conversión.
+
+«Aplicar a la cotización» prepara el título, el alcance y el importe. Confirma el cliente y revisa plazos, condiciones y vigencia antes de guardar. El alcance conserva el desglose de precios. Las horas y la tarifa son datos de trabajo temporales del cotizador. En la vista previa, «Descargar PDF» genera el documento en el navegador. Cada envío al cliente es manual.
+
+### Proyectos y GitHub
+
+Aceptar una cotización abre una única ficha en [Proyectos](https://synpla.pages.dev/hub/#proyectos) con su cliente, asesor y tareas iniciales. Cambiar el estado de la propuesta conserva la ficha y el trabajo ya registrado. Puedes crear proyectos manualmente, editar el responsable, fijar una fecha de entrega y completar tareas.
+
+En la pestaña GitHub elige un repositorio de SynPla-Org y guarda los cambios. El Hub consulta hasta cinco commits, solicitudes de cambio abiertas y ejecuciones de Actions por categoría mediante la API pública de GitHub. Los resultados pueden quedar en caché dos minutos. Si la API limita las consultas, abre el enlace directo. Para repositorios privados, introduce el nombre y consulta la actividad con tu cuenta de GitHub. La integración no escribe en los repositorios.
+
+### Resumen diario
+
+El flujo `.github/workflows/digest.yml` solicita el resumen a las 08:15 de Lima. Cloudflare verifica la identidad temporal de GitHub Actions y consulta D1. El correo contiene solo recuentos por asesor y enlaces al Hub. Incluye seguimientos vencidos o de hoy, cotizaciones enviadas y entregas de proyectos activos o planificados que han vencido o vencen hasta dos días después de hoy. Para detener un recordatorio de contacto, cambia o borra la fecha o marca la oportunidad como ganada o perdida. Si no hay pendientes, el flujo de correo no se ejecuta.
+
+Los secretos de Pages `DIGEST_WEBHOOK` y `DIGEST_KEY` corresponden al flujo «SYNPLA · Resumen diario» y deben ser distintos de los de avisos inmediatos. La ejecución manual de Actions está reservada al administrador original y usa cifras ficticias para su cuenta. En `hub_digests` se reserva el día antes del envío. La prueba usa una clave aparte. Si persiste `unconfirmed`, revisa Activepieces y Gmail antes de tomar medidas.
+
+GitHub puede retrasar una ejecución o pausar la programación tras 60 días de inactividad del repositorio público. Si el resumen no se procesó, abrir el Hub entre las 09:30 y las 12:00 de Lima permite recuperarlo. Para restablecer el horario, revisa «Resumen diario de SYNPLA Hub» en la pestaña Actions. Si se cambia el repositorio o el propietario, actualiza también la identidad esperada en `functions/api/hub/digest.js`.
 
 ## Edición
 

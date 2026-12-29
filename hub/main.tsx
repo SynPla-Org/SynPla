@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {LayoutDashboard,PanelsTopLeft,Files,UsersRound,LogOut,RotateCw,Check,ChevronDown} from 'lucide-react'
-import {type Auth,type Client,type Data,type Quote,type Stage,type User,today} from './model'
+import {LayoutDashboard,PanelsTopLeft,Files,FolderKanban,UsersRound,LogOut,RotateCw,Check,ChevronDown} from 'lucide-react'
+import {type Auth,type Client,type Data,type Project,type Quote,type Stage,type User,today,afterDays} from './model'
 import {api,ApiError,readable} from './api'
 import {Brand,Login,TeamDialog} from './Access'
 import {ClientDialog} from './ClientDialog'
@@ -9,10 +9,11 @@ import {Summary} from './Summary'
 import './style.css'
 import Board from './Board'
 import Quotes from './Quotes'
+import Projects from './Projects'
 
-const pages=['Resumen','Clientes','Cotizaciones']
-const icons=[LayoutDashboard,PanelsTopLeft,Files]
-const fragments=['#resumen','#clientes','#cotizaciones']
+const pages=['Resumen','Clientes','Cotizaciones','Proyectos']
+const icons=[LayoutDashboard,PanelsTopLeft,Files,FolderKanban]
+const fragments=['#resumen','#clientes','#cotizaciones','#proyectos']
 const current=()=>Math.max(0,fragments.indexOf(location.hash))
 
 function App(){
@@ -83,12 +84,13 @@ function Workspace({auth,user,update}:{auth:Auth,user:User,update:(a:Auth)=>void
     }
   },[])
   useEffect(()=>{document.title=pages[page]+' · SYNPLA Hub'},[page])
-  async function save(kind:'quote'|'client',item:Quote|Client,confirm:string){
+  async function save(kind:'quote'|'client'|'project',item:Quote|Client|Project,confirm:string){
     if(writing.current)throw Error('Espera a que termine el guardado.')
     ++seq.current;writing.current=true;setBusy(true)
     try{
       const result=await api<Data>('data','POST',{kind,item})
-      setData(result);setError('');notify(confirm)
+      const created=kind==='quote'&&result.projects.some(p=>p.quoteId===item.id)&&!data?.projects.some(p=>p.quoteId===item.id)
+      setData(result);setError('');notify(created?'Cotización aceptada · Proyecto creado':confirm)
     }catch(e){
       expired(e)
       if(e instanceof ApiError&&e.status===409)setError('Hay cambios recientes. Actualiza antes de editar otra vez.')
@@ -103,7 +105,7 @@ function Workspace({auth,user,update}:{auth:Auth,user:User,update:(a:Auth)=>void
   function change(index:number){location.hash=fragments[index];setPage(index)}
   function open(id:string,stage:Stage='new'){
     if(!id)setClient({id:crypto.randomUUID(),version:0,createdAt:'',name:'',phone:'',detail:'',budget:'',service:'',advisor:user.advisor,stage,
-      nextAction:'Contactar por WhatsApp',followUp:today()})
+      nextAction:'Contactar por WhatsApp',followUp:afterDays(today(),3)})
     else setClient(data?.clients.find(c=>c.id===id)??null)
   }
   function newQuote(clientId=''){setQuote({clientId});change(2)}
@@ -130,6 +132,7 @@ function Workspace({auth,user,update}:{auth:Auth,user:User,update:(a:Auth)=>void
       {data&&page===0&&<Summary {...data} open={open} change={change} addQuote={()=>newQuote()}/>}
       {data&&page===1&&<Board clients={data.clients} open={open} move={(c,s)=>save('client',{...c,stage:s},'Etapa actualizada')}/>}
       {data&&page===2&&<Quotes {...data} save={q=>save('quote',q,'Cotización guardada')} start={quote} onStartHandled={()=>setQuote(null)} onClient={open}/>}
+      {data&&page===3&&<Projects {...data} save={p=>save('project',p,'Proyecto guardado')} onClient={open}/>}
     </main>
     {team&&user.advisor===1&&<TeamDialog auth={auth} close={()=>setTeam(false)} refresh={checkAccess} notify={notify}/>}
     {client&&<ClientDialog initial={client} save={c=>save('client',c,'Cliente guardado')} close={()=>setClient(null)} quote={newQuote}/>}

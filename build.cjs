@@ -26,12 +26,12 @@ for (const name of files) {
 const hubOut = path.join(out,'hub');
 const {outputFiles} = require('esbuild').buildSync({
   absWorkingDir:root, entryPoints:['hub/main.tsx'], outdir:hubOut, entryNames:'app-[hash]',
-  tsconfig:'tsconfig.json', jsx:'automatic', bundle:true, format:'esm', target:'es2022',
+  tsconfig:'tsconfig.json', jsx:'automatic', bundle:true, splitting:true, format:'esm', target:'es2022',
   minify:true, write:false, legalComments:'eof', external:['/assets/*'],
   define:{'process.env.NODE_ENV':'"production"'}
 });
 function hubAsset(extension) {
-  const asset=outputFiles.find(file=>path.extname(file.path)===extension);
+  const asset=outputFiles.find(file=>path.basename(file.path).startsWith('app-')&&path.extname(file.path)===extension);
   if (!asset?.contents.length) throw Error('Falta el archivo '+extension+' de SYNPLA Hub');
   return path.basename(asset.path);
 }

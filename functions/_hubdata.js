@@ -1,4 +1,10 @@
 import {reply} from './_contact.js';
+import {acceptedProject,projectFields,projectSchema,readProjects} from './_projects.js';
+
+// La tabla complementaria funciona también sobre cotizaciones ya registradas en D1.
+export const termsSchema = `CREATE TABLE IF NOT EXISTS hub_quote_terms (
+  quoteId TEXT PRIMARY KEY REFERENCES hub_quotes(id), terms TEXT NOT NULL
+)`;
 
 export function hubSchema(db) {
   return [
@@ -78,28 +84,43 @@ export function validateHubChange({kind,item}={}) {
       budget:budget.trim(),detail:detail.trim(),advisor,stage,followUp,nextAction:nextAction.trim()}};
   }
   if (kind==='quote') {
-    const {clientId,title,description,currency,amount,status,validUntil} = item;
+    const {clientId,title,description,currency,amount,status,validUntil,terms} = item;
     if (!uuid(clientId) || !text(title,140) || !title.trim() || !text(description,4000) ||
+        (terms!==undefined && !text(terms,2000)) ||
         !['PEN','USD'].includes(currency) || !Number.isFinite(amount) || amount<=0 ||
         amount>99999999.99 || Math.round(amount*100)/100!==amount ||
         !['draft','sent','accepted','rejected'].includes(status) || !date(validUntil)) return;
-    return {kind,id,version,fields:{clientId:clientId.toLowerCase(),title:title.trim(),
+    return {kind,id,version,terms:terms?.trim(),fields:{clientId:clientId.toLowerCase(),title:title.trim(),
       description:description.trim(),currency,cents:Math.round(amount*100),status,validUntil}};
+  }
+  if (kind==='project') {
+    const fields=projectFields(item,{uuid,text,date});
+    if (fields) return {kind,id,version,fields};
   }
 }
 
 // Las claves de fields se construyen arriba. Los valores del navegador se enlazan aparte.
 function writeStatement(db,{kind,id,version,fields}) {
-  const table = kind==='client' ? 'hub_clients' : 'hub_quotes';
+  const table = {client:'hub_clients',quote:'hub_quotes',project:'hub_projects'}[kind];
   const names = Object.keys(fields);
   const values = Object.values(fields);
-  const guard = fields.clientId ? 'EXISTS (SELECT 1 FROM hub_clients WHERE id=?)' : '1';
+  let guard = fields.clientId ? 'EXISTS (SELECT 1 FROM hub_clients WHERE id=?)' : '1';
   const check = fields.clientId ? [fields.clientId] : [];
   if (version===0) {
     return db.prepare(`INSERT INTO ${table} (id,createdAt,${names.join(',')})
       SELECT ?,?,${names.map(()=>'?').join(',')} WHERE ${guard}
       AND NOT EXISTS (SELECT 1 FROM ${table} WHERE id=?) RETURNING id`)
       .bind(id,new Date().toISOString(),...values,...check,id);
+  }
+  // Una vinculación por aceptación es permanente. Los proyectos manuales sí se
+  // pueden reasignar a otro cliente, pero nunca apropiarse de una cotización.
+  if (kind==='quote') {
+    guard+=' AND NOT EXISTS (SELECT 1 FROM hub_projects WHERE quoteId=? AND clientId<>?)';
+    check.push(id,fields.clientId);
+  }
+  if (kind==='project') {
+    guard+=' AND quoteId IS ? AND (quoteId IS NULL OR clientId=?)';
+    check.push(fields.quoteId,fields.clientId);
   }
   return db.prepare(`UPDATE ${table} SET ${names.map(key=>key+'=?').join(',')},version=version+1
     WHERE id=? AND version=? AND ${guard} RETURNING id`)
@@ -108,24 +129,42 @@ function writeStatement(db,{kind,id,version,fields}) {
 
 // Una sola transacción para comprobar versión, aplicar el cambio y devolver la vista resultante.
 export async function hubData(db, change) {
-  const batch = hubSchema(db);
+  const batch = [...hubSchema(db),db.prepare(projectSchema),db.prepare(termsSchema)];
+  const writeIndex = batch.length;
   if (change) batch.push(writeStatement(db,change));
+  if (change?.kind==='quote') {
+    const {id,version,fields,terms} = change;
+    // El cliente antiguo puede omitir terms sin borrar los datos de una propuesta.
+    if (terms!==undefined) {
+      batch.push(db.prepare(`INSERT INTO hub_quote_terms (quoteId,terms)
+        SELECT id,? FROM hub_quotes WHERE changes()=1 AND id=? AND version=?
+        ON CONFLICT(quoteId) DO UPDATE SET terms=excluded.terms`).bind(terms,id,version+1));
+    }
+    if (fields.status==='accepted') batch.push(acceptedProject(db,id,version+1));
+  }
   batch.push(
     db.prepare(`SELECT id,name,phone,service,budget,detail,advisor,stage,followUp,nextAction,createdAt,version
       FROM hub_clients ORDER BY createdAt DESC,id`),
     db.prepare(`SELECT id,clientId,printf('COT-%04d',seq) AS number,title,description,currency,
-      cents/100.0 AS amount,status,validUntil,createdAt,version FROM hub_quotes ORDER BY seq DESC`)
+      cents/100.0 AS amount,status,validUntil,createdAt,version,NULLIF(terms,'') AS terms
+      FROM hub_quotes q LEFT JOIN hub_quote_terms t ON t.quoteId=q.id ORDER BY seq DESC`),
+    db.prepare(readProjects)
   );
   const results = await db.batch(batch);
-  const clients = results.at(-2).results;
-  const quotes = results.at(-1).results;
-  if (change && !results.at(-3).results.length) {
-    if (change.kind==='quote' && !clients.some(c=>c.id===change.fields.clientId)) {
+  const clients = results.at(-3).results;
+  const quotes = results.at(-2).results.map(({terms,...q})=>terms ? {...q,terms} : q);
+  const projects = results.at(-1).results.map(p=>({...p,tasks:JSON.parse(p.tasks)}));
+  if (change && !results[writeIndex].results.length) {
+    if (change.fields.clientId && !clients.some(c=>c.id===change.fields.clientId)) {
       return reply(400,{error:'client'});
+    }
+    const items=change.kind==='project'?projects:quotes;
+    if (change.kind!=='client' && items.some(i=>i.id===change.id && i.version===change.version)) {
+      return reply(409,{error:'linked'});
     }
     return reply(409,{error:'stale'});
   }
-  return reply(200,{clients,quotes});
+  return reply(200,{clients,quotes,projects});
 }
 
 export function configuredCRM(env) {

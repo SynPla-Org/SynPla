@@ -1,0 +1,37 @@
+name: Resumen diario de SYNPLA Hub
+
+on:
+  schedule:
+    # 08:15 de Lima (UTC-5)
+    - cron: '15 13 * * *'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+
+concurrency:
+  group: synpla-digest
+  cancel-in-progress: false
+
+jobs:
+  resumen:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.actor_id == '187235237')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Solicitar el resumen o una prueba privada si se inicia manualmente
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const target = 'https://synpla.pages.dev/api/hub/digest'
+          const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
+          url.searchParams.set('audience', target)
+          const auth = await fetch(url, {headers:{Authorization:'Bearer '+process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN},redirect:'error'})
+          if (!auth.ok) throw Error('GitHub no emitió la identidad temporal')
+          const {value} = await auth.json()
+          if (!value) throw Error('No se recibió la identidad temporal')
+          console.log('::add-mask::'+value)
+          const res = await fetch(target, {method:'POST',headers:{Authorization:'Bearer '+value},redirect:'error',signal:AbortSignal.timeout(42000)})
+          if (!res.ok || (await res.json()).ok!==true) throw Error('El Hub no pudo confirmar la operación ('+res.status+')')
+          console.log('Operación confirmada por el Hub.')
+          NODE

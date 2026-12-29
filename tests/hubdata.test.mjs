@@ -71,7 +71,7 @@ test('Exige sesión activa y origen válido. Ninguna respuesta se guarda en cach
   const read=await send();
   assert.equal(read.status,200);
   assert.match(read.headers.get('Cache-Control'),/no-store/);
-  assert.deepEqual(await read.json(),{clients:[],quotes:[]});
+  assert.deepEqual(await read.json(),{clients:[],quotes:[],projects:[]});
   db.exec('UPDATE hub_accounts SET revoked=1');
   assert.equal((await send()).status,401);
   assert.equal((await send('POST',body)).status,401);
@@ -94,7 +94,7 @@ test('Crea y edita clientes sin sobrescribir versiones nuevas ni aceptar metadat
   const stale=await save('client',{...saved,stage:'won'});
   assert.equal(stale.status,409);
   assert.deepEqual(await stale.json(),{error:'stale'});
-  assert.deepEqual(await (await send()).json(),{clients:[{...edit,version:2}],quotes:[]});
+  assert.deepEqual(await (await send()).json(),{clients:[{...edit,version:2}],quotes:[],projects:[]});
 });
 
 test('Numeración correlativa en servidor, importes en céntimos y cotizaciones vinculadas',async t=>{

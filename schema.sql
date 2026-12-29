@@ -43,3 +43,20 @@ CREATE TABLE IF NOT EXISTS crm_outbox (
   advisor INTEGER NOT NULL, created INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
   next_try INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS hub_quote_terms (
+  quoteId TEXT PRIMARY KEY REFERENCES hub_quotes(id), terms TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS hub_projects (
+  id TEXT PRIMARY KEY, clientId TEXT NOT NULL REFERENCES hub_clients(id),
+  quoteId TEXT UNIQUE REFERENCES hub_quotes(id), title TEXT NOT NULL,
+  advisor INTEGER NOT NULL CHECK(advisor IN (0,1)),
+  status TEXT NOT NULL CHECK(status IN ('planned','active','paused','done')),
+  due TEXT NOT NULL DEFAULT '', repo TEXT NOT NULL DEFAULT '', tasks TEXT NOT NULL,
+  createdAt TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS hub_digests (
+  day TEXT PRIMARY KEY, state TEXT NOT NULL, created INTEGER NOT NULL
+);

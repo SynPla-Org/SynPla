@@ -2,7 +2,7 @@ import {useRef,useState,type FormEvent} from 'react'
 import {FilePlus2,MessageCircle,Save} from 'lucide-react'
 import {Dialog} from './Access'
 import {readable} from './api'
-import {keys,stages,team,type Stage,type Client} from './model'
+import {keys,stages,team,afterDays,today,openClient,type Stage,type Client} from './model'
 
 type Props={initial:Client,save:(c:Client)=>Promise<void>,close:()=>void,quote:(id:string)=>void}
 export function ClientDialog({initial,save,close,quote}:Props){
@@ -41,6 +41,12 @@ export function ClientDialog({initial,save,close,quote}:Props){
       <label>Etapa<select value={item.stage} onChange={e=>set({...item,stage:e.target.value as Stage})}>{keys.map(s=><option key={s} value={s}>{stages[s]}</option>)}</select></label>
       <label>Próxima acción<input maxLength={300} {...value('nextAction')} placeholder="Ej. Coordinar llamada"/></label>
       <label>Fecha de seguimiento<input type="date" min="2000-01-01" max="9999-12-31" {...value('followUp')}/></label>
+      {openClient(item)&&<div className="full follow-options">
+        <span>Próximo contacto</span>
+        {[0,1,3,7].map(n=><button type="button" key={n} aria-pressed={item.followUp===afterDays(today(),n)}
+          onClick={()=>set({...item,followUp:afterDays(today(),n)})}>{n===0?'Hoy':n===1?'Mañana':'En '+n+' días'}</button>)}
+        <small>Un aviso diario hasta que cambies la fecha, la borres o cierres la oportunidad.</small>
+      </div>}
       </fieldset>
       {error&&<div role="alert" className="err">{error}</div>}
       <div className="sheet-end"><button className="btn primary" type="submit" value="save" disabled={busy}><Save/>{busy?'Guardando…':'Guardar cliente'}</button>

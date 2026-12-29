@@ -8,7 +8,7 @@ const mailSchema = `CREATE TABLE IF NOT EXISTS hub_mail (
   state TEXT NOT NULL DEFAULT 'pending', claimed_at INTEGER
 )`;
 // Una única dirección por campo. El flujo de correo nunca acepta listas ni nombres para mostrar.
-const mailbox = value => validEmail(value) && /^[a-z0-9._%+-]+@[a-z0-9.-]+$/i.test(value);
+export const mailbox = value => validEmail(value) && /^[a-z0-9._%+-]+@[a-z0-9.-]+$/i.test(value);
 
 export function mailConfiguration(env) {
   const account = configuration(env);

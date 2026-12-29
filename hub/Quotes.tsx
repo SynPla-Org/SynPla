@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUpRight, FileText, Pencil, Plus, Printer, Search, UserPlus, X } from 'lucide-react'
+import { ArrowUpRight, Calculator, Download, FileText, Pencil, Plus, Printer, Search, UserPlus, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { money, today, type Client, type Quote } from './model'
+import { Estimator, breakdownError } from './Estimator'
+import type { Proposal } from './quotePdf'
 import './quotes.css'
 
 type Props = {
@@ -13,7 +15,7 @@ type Props = {
   onClient: (id: string) => void
 }
 type Status = Quote['status']
-type Panel = { quote: Quote, preview: boolean }
+type Panel = { quote: Quote, preview: boolean, estimate?: boolean }
 const states: Record<Status, string> = { draft: 'Borrador', sent: 'Enviada', accepted: 'Aceptada', rejected: 'Rechazada' }
 const statuses = Object.keys(states) as Status[]
 const normalized = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
@@ -37,7 +39,9 @@ export default function Quotes({ clients, quotes, save, start, onStartHandled, o
   const customers = useMemo(() => new Map(clients.map(c => [c.id, c.name])), [clients])
   useEffect(() => {
     if (start && start !== handled.current) {
-      setPanel(newQuote(start.clientId))
+      // «Guardar y cotizar» en el diálogo de cliente debe conservar el cálculo en curso.
+      setPanel(open => open && !open.preview && start.clientId ?
+        {...open,quote:{...open.quote,clientId:start.clientId}} : newQuote(start.clientId))
       onStartHandled()
     }
     handled.current = start
@@ -51,11 +55,16 @@ export default function Quotes({ clients, quotes, save, start, onStartHandled, o
   return <section className="qt-board" aria-labelledby="qt-heading">
     <header className="qt-heading">
       <h1 id="qt-heading">Cotizaciones</h1>
+      <div className="qt-actions">
+      <button className="qt-btn" onClick={() => setPanel({...newQuote(clients.length===1 ? clients[0].id : ''),estimate:true})}>
+        <Calculator size={17} aria-hidden/> Cotizador
+      </button>
       {hasClients ?
         <button className="qt-btn qt-primary" onClick={() => setPanel(newQuote(clients.length === 1 ? clients[0].id : ''))}>
           <Plus size={18} aria-hidden/> Nueva cotización
         </button> :
         <button className="qt-btn qt-primary" onClick={() => onClient('')}><UserPlus size={18} aria-hidden/> Crear cliente</button>}
+      </div>
     </header>
     <div className="qt-card">
       {quotes.length > 0 && <div className="qt-tools">
@@ -92,8 +101,8 @@ export default function Quotes({ clients, quotes, save, start, onStartHandled, o
             <td className="qt-date">{expired ? <strong>Venció el </strong> : q.validUntil && <span>Hasta </span>}{formatDate(q.validUntil)}</td>
             <td className="qt-amount">{money(q.amount, q.currency)}</td>
             <td className="qt-action">
-              <button className="qt-icon" aria-label={'Vista previa e impresión de ' + q.number}
-                title="Vista previa y PDF" onClick={() => setPanel({quote:q, preview:true})}><Printer size={18} aria-hidden/></button>
+              <button className="qt-icon" aria-label={'Vista previa y descarga del PDF de ' + q.number}
+                title="Vista previa y PDF" onClick={() => setPanel({quote:q, preview:true})}><FileText size={18} aria-hidden/></button>
             </td>
           </tr>
         })}</tbody>
@@ -108,7 +117,7 @@ export default function Quotes({ clients, quotes, save, start, onStartHandled, o
         </>}
       </div>}
     </div>
-    {panel && <QuoteDialog key={panel.quote.id} {...panel} clients={clients} close={() => setPanel(null)}
+    {panel && <QuoteDialog key={panel.quote.id} {...panel} clients={clients} onClient={onClient} close={() => setPanel(null)}
       save={async quote => {
         await save(quote)
         if (!quote.version) { setSearch(''); setStatus('') }
@@ -116,7 +125,7 @@ export default function Quotes({ clients, quotes, save, start, onStartHandled, o
   </section>
 }
 
-function QuoteDialog({ quote, preview, clients, save, close }: Panel & Pick<Props,'clients' | 'save'> & { close: () => void }) {
+function QuoteDialog({ quote, preview, estimate, clients, save, close, onClient }: Panel & Pick<Props,'clients' | 'save' | 'onClient'> & { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const [reading, setReading] = useState(preview)
@@ -124,8 +133,19 @@ function QuoteDialog({ quote, preview, clients, save, close }: Panel & Pick<Prop
   const [amount, setAmount] = useState(quote.amount ? quote.amount.toFixed(2) : '')
   const [saving, setSaving] = useState(false)
   const pending = useRef(false)
+  const beforeCreate = useRef<Set<string> | null>(null)
   const [error, setError] = useState('')
   const customer = clients.find(c => c.id === quote.clientId)
+  useEffect(()=>{
+    setDraft(d => d.clientId===quote.clientId ? d : {...d,clientId:quote.clientId})
+  },[quote.clientId])
+  useEffect(() => {
+    const ids = beforeCreate.current
+    if (!ids) return
+    beforeCreate.current = null
+    const added = clients.filter(c => !ids.has(c.id))
+    if (added.length === 1) setDraft(d => ({...d,clientId:added[0].id}))
+  }, [clients])
   useLayoutEffect(() => {
     const el = dialog.current!
     el.showModal()
@@ -146,12 +166,15 @@ function QuoteDialog({ quote, preview, clients, save, close }: Panel & Pick<Prop
     title.setCustomValidity(draft.title.trim() ? '' : 'Escribe un título para la cotización.')
     total.setCustomValidity(/^\d+(?:[.,]\d{1,2})?$/.test(amount) && value > 0 && value <= 99999999.99 ?
       '' : 'Ingresa entre 0,01 y 99999999,99, sin separadores de miles y con hasta dos decimales.')
-    if (!event.currentTarget.reportValidity()) return
+    if (!event.currentTarget.reportValidity() || !draft.clientId) return
+    const next={...draft,title:draft.title.trim(),description:draft.description.trim(),terms:draft.terms?.trim()||'',amount:value}
+    const problem=breakdownError(next)
+    if (problem) { setError(problem); return }
     pending.current = true
     setSaving(true)
     setError('')
     try {
-      await save({ ...draft, title: draft.title.trim(), description: draft.description.trim(), amount: value })
+      await save(next)
       close()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar. Vuelve a intentarlo.')
@@ -160,35 +183,53 @@ function QuoteDialog({ quote, preview, clients, save, close }: Panel & Pick<Prop
     }
   }
 
-  const paper = <QuotePaper quote={quote} name={customer?.name || 'Sin cliente'}/>
-  return <dialog className={'qt-dialog' + (reading ? ' qt-preview' : '')} ref={dialog} aria-labelledby="qt-modal-title"
+  return <dialog className={'qt-dialog' + (reading ? ' qt-preview' : ' qt-edit')} ref={dialog} aria-labelledby="qt-modal-title"
     onCancel={event => { event.preventDefault(); if (!pending.current) close() }}>
     <header className="qt-dialog-head">
       <h2 id="qt-modal-title" tabIndex={-1} ref={heading}>{reading ? 'Vista previa' : quote.number ? 'Editar ' + quote.number : 'Nueva cotización'}</h2>
       <button className="qt-icon" disabled={saving} onClick={close} aria-label="Cerrar"><X size={20} aria-hidden/></button>
     </header>
-    {reading ? <>
-      {paper}
-      <footer className="qt-buttons">
-        <button className="qt-btn" onClick={() => setReading(false)}><Pencil size={16} aria-hidden/> Editar</button>
-        <button className="qt-btn qt-primary" onClick={() => window.print()}><Printer size={17} aria-hidden/> Imprimir o guardar PDF</button>
-      </footer>
-      {createPortal(<div className="qt-print">{paper}</div>, document.body)}
-    </> : <form onSubmit={submit}>
+    {reading ? <QuotePreview key={customer?.name} quote={quote} name={customer?.name || 'Sin cliente'} edit={() => setReading(false)}/> :
+    <form onSubmit={submit} onChange={()=>setError('')}>
       <fieldset disabled={saving} className="qt-fields">
-        <label className="qt-all">Cliente
-          <select required className="qt-field" value={draft.clientId} onChange={e => setDraft({...draft, clientId:e.target.value})}>
+        <div className="qt-all qt-customer">
+        <label>Cliente
+          <select required disabled={!clients.length} className="qt-field" value={draft.clientId} onChange={e => setDraft({...draft, clientId:e.target.value})}>
             <option value="">Selecciona un cliente</option>
             {clients.map(c => <option key={c.id} value={c.id}>{c.name}{c.phone && ' · ' + c.phone}</option>)}
           </select>
         </label>
+        <button type="button" className="qt-btn" onClick={()=>{
+          beforeCreate.current=new Set(clients.map(c=>c.id))
+          onClient('')
+        }}><UserPlus size={16} aria-hidden/> Crear cliente</button>
+        </div>
+        <div className="qt-all">
+          <Estimator quote={{...draft,amount:Number(amount.replace(',', '.'))||0}} expanded={estimate}
+            apply={next=>{
+              setDraft(next)
+              setAmount(next.amount.toFixed(2))
+              setError('')
+              const fields=dialog.current!.querySelector('form')!.elements
+              const title=fields.namedItem('title') as HTMLInputElement
+              const total=fields.namedItem('amount') as HTMLInputElement
+              title.setCustomValidity('')
+              total.setCustomValidity('')
+              title.focus()
+            }}/>
+        </div>
         <label className="qt-all">Título
           <input required className="qt-field" maxLength={140} name="title" value={draft.title}
             onChange={e => { e.target.setCustomValidity(''); setDraft({...draft, title:e.target.value}) }}/>
         </label>
-        <label className="qt-all">Alcance y condiciones (opcional)
+        <label className="qt-all">Alcance del proyecto (opcional)
           <textarea className="qt-field" rows={4} maxLength={4000} value={draft.description}
             onChange={e => setDraft({...draft, description:e.target.value})}/>
+        </label>
+        <label className="qt-all">Plazos y condiciones (opcional)
+          <textarea className="qt-field" rows={3} maxLength={2000} value={draft.terms||''}
+            placeholder="Indica las fechas, entregas y condiciones acordadas con el cliente."
+            onChange={e => setDraft({...draft, terms:e.target.value})}/>
         </label>
         <label>Moneda
           <select className="qt-field" value={draft.currency} onChange={e => setDraft({...draft, currency:e.target.value as Quote['currency']})}>
@@ -209,28 +250,63 @@ function QuoteDialog({ quote, preview, clients, save, close }: Panel & Pick<Prop
             onChange={e => setDraft({...draft, validUntil:e.target.value})}/>
         </label>
       </fieldset>
-      <p className="qt-help">El envío al cliente se realiza por separado.</p>
+      <p className="qt-help">{clients.length ? 'Después de guardar, abre la vista previa para descargar el PDF. El envío al cliente es manual.' : 'Crea un cliente para guardar la cotización. El cálculo se conservará en este formulario.'}</p>
       {error && <p className="qt-error" role="alert">{error}</p>}
       <footer className="qt-buttons">
         <button type="button" className="qt-btn" disabled={saving} onClick={close}>Cancelar</button>
-        <button className="qt-btn qt-primary" type="submit" disabled={saving}>{saving ? 'Guardando…' : quote.number ? 'Guardar cambios' : 'Guardar cotización'}</button>
+        <button className="qt-btn qt-primary" type="submit" disabled={saving || !clients.length}>{saving ? 'Guardando…' : quote.number ? 'Guardar cambios' : 'Guardar cotización'}</button>
       </footer>
     </form>}
   </dialog>
 }
 
-function QuotePaper({quote:q, name}: {quote:Quote, name:string}) {
-  return <article className="qt-paper">
-    <header><img src="/assets/logo-navy.svg" width="145" height="29" alt="SYNPLA"/>
-      <div>Cotización<strong>{q.number}</strong></div>
-    </header>
-    <dl>
-      <div><dt>Cliente</dt><dd>{name}</dd></div>
-      <div><dt>Emisión</dt><dd>{formatDate(q.createdAt)}</dd></div>
-      {q.validUntil && <div><dt>Válida hasta</dt><dd>{formatDate(q.validUntil)}</dd></div>}
-    </dl>
-    <h3>{q.title}</h3>
-    {q.description && <p>{q.description}</p>}
-    <footer><span>Importe total</span><strong>{money(q.amount, q.currency)}</strong></footer>
-  </article>
+type Preview = Pick<Proposal,'pages'|'filename'> & {url:string}
+function QuotePreview({quote,name,edit}: {quote:Quote, name:string, edit:()=>void}) {
+  const [doc,setDoc]=useState<Preview>()
+  const [error,setError]=useState(false)
+  const [attempt,retry]=useState(0)
+  const [zoom,setZoom]=useState(false)
+  useEffect(()=>{
+    let active=true,url=''
+    async function prepare() {
+      const {createProposal}=await import('./quotePdf')
+      if (!active) return
+      const {pages,bytes,filename}=await createProposal(quote,name)
+      if (!active) return
+      url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}))
+      setDoc({pages,filename,url})
+    }
+    prepare().catch(()=>{ if (active) setError(true) })
+    return ()=>{active=false;if (url) URL.revokeObjectURL(url)}
+  },[quote,name,attempt])
+
+  const paper=doc?.pages.map((page,index)=>
+    <svg key={index} className="qt-page" viewBox="0 0 595 842" role="img"
+      aria-label={'SYNPLA · '+page.flatMap(item=>item.kind==='text'?[item.value]:[]).join(' · ')}>
+      {page.map((item,i)=>{
+        const {x,y,color}=item
+        if (item.kind==='path') return <path key={i} d={item.d} fill={color} fillRule="evenodd"
+          transform={'translate('+x+' '+y+') scale('+item.scale+')'}/>
+        if (item.kind==='rect') return <rect key={i} x={x} y={y} width={item.width} height={item.height} fill={color}/>
+        return <text key={i} x={x} y={y} fontSize={item.size} fill={color} fontWeight={item.bold?700:400}
+          textLength={item.width} lengthAdjust="spacingAndGlyphs">{item.value}</text>
+      })}
+    </svg>)
+  return <>
+    {error ? <p className="qt-error" role="alert">No se pudo crear el PDF. Revisa tu conexión y vuelve a intentarlo.</p> :
+      doc ? <div className={'qt-pages'+(zoom?' qt-zoom':'')} tabIndex={0} role="region" aria-label="Páginas de la propuesta">{paper}</div> :
+      <p className="qt-help" role="status">Preparando PDF…</p>}
+    <footer className="qt-buttons">
+      <button className="qt-btn" onClick={edit}><Pencil size={16} aria-hidden/> Editar</button>
+      {error && <button className="qt-btn" onClick={()=>{setError(false); retry(a=>a+1)}}>Reintentar</button>}
+      {doc && <>
+        <button className="qt-icon qt-enlarge" aria-pressed={zoom} aria-label={zoom?'Ajustar al ancho':'Ampliar la vista previa'} onClick={()=>setZoom(!zoom)}>
+          {zoom?<ZoomOut size={18}/>:<ZoomIn size={18}/>}
+        </button>
+        <button className="qt-btn qt-print-action" onClick={()=>window.print()}><Printer size={17} aria-hidden/> Imprimir</button>
+        <a className="qt-btn qt-primary" href={doc.url} download={doc.filename}><Download size={17} aria-hidden/> Descargar PDF</a>
+        {createPortal(<div className="qt-print" aria-hidden>{paper}</div>,document.body)}
+      </>}
+    </footer>
+  </>
 }

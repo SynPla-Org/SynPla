@@ -1,6 +1,7 @@
 export class ApiError extends Error {
   constructor(public status:number,public body:{error:string,email?:string}) {
-    super(status===409?'El registro cambió. Actualiza el panel y vuelve a intentarlo.':
+    super(status===409&&body.error==='linked'?'El proyecto y la cotización vinculada deben conservar el mismo cliente.':
+      status===409?'El registro cambió. Actualiza el panel y vuelve a intentarlo.':
       status===400?'Revisa los campos y vuelve a intentarlo.':
       status===401?'Tu sesión caducó. Vuelve a entrar.':
       status===403?'No pudimos autorizar tu cuenta. Vuelve a iniciar sesión con Google.':
@@ -8,7 +9,7 @@ export class ApiError extends Error {
       'No pudimos conectar con SYNPLA Hub. Vuelve a intentarlo.')
   }
 }
-export async function api<T>(path:'auth'|'data'|'mail',method='GET',body?:object):Promise<T>{
+export async function api<T>(path:'auth'|'data'|'mail'|'github'|`github?repo=${string}`,method='GET',body?:object):Promise<T>{
   const res=await fetch('/api/hub/'+path,{method,headers:{'X-Synpla-Hub':'1','Content-Type':'application/json'},
     body:body?JSON.stringify(body):undefined,credentials:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(path==='mail'?32000:18000)})
     .catch(()=>{throw new ApiError(0,{error:'offline'})})
