@@ -12,6 +12,12 @@ Ejecuta `node build.cjs` para comprobar la sintaxis y las referencias internas y
 
 El entorno de GitHub `production` está limitado a main. Usa los secretos `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` de ese entorno. Para renovar el acceso, usa un token con permiso de edición de Cloudflare Pages en la cuenta de SYNPLA. Nunca pegues el valor en el código, las incidencias o los registros. Para revertir una entrega, revierte el commit en main y comprueba el despliegue en Actions.
 
+## Sincronización del portafolio
+
+Después de publicar, GitHub Actions avisa a Activepieces mediante un webhook autenticado. El entorno `production` guarda la URL de producción en `SYNPLA_AP_WEBHOOK` y la clave de la cabecera `X-Synpla-Key` en `SYNPLA_AP_KEY`. El aviso solo incluye el tipo de evento y la revisión publicada. Si Git puede confirmar que `index.html` no cambió, omite el aviso para ahorrar créditos. Un despliegue manual siempre envía el aviso.
+
+El flujo lee la web pública y compara los proyectos y servicios con un documento dedicado de Google Docs que NotebookLM usa como fuente. Edita los textos en la web. Mantén las notas privadas fuera del documento sincronizado. Si cambia la estructura del HTML o se reducen las secciones, revisa el paso de validación en Activepieces. Comprueba el resultado en el historial de ejecuciones antes de repetir un despliegue desde Actions.
+
 ## Contacto por WhatsApp
 
 La primera apertura de WhatsApp de cada navegador alterna los destinos. Una cookie de 30 días conserva el turno. No hay confirmación del envío en WhatsApp. El sitio prepara el mensaje en el navegador y la función solo recibe una solicitud vacía para asignar el turno. Los dos destinatarios deben saber que cualquier visitante puede obtener su teléfono al usar el botón.
