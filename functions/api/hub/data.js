@@ -1,6 +1,7 @@
 import {reply} from '../../_contact.js';
 import {requireHubUser} from '../../_hubauth.js';
 import {dispatchCRM, hubData, readJSON, validateHubChange} from '../../_hubdata.js';
+import {dispatchMail} from '../../_hubmail.js';
 
 export async function onRequest(ctx) {
   const {request,env} = ctx;
@@ -22,7 +23,7 @@ export async function onRequest(ctx) {
       if (!change) return reply(400,{error:'invalid'});
     }
     const response = await hubData(env.WA_DB,change);
-    if (response.ok) await dispatchCRM(ctx);
+    if (response.ok) await Promise.all([dispatchCRM(ctx),dispatchMail(ctx)]);
     return response;
   } catch {
     return reply(503,{error:'unavailable'});

@@ -1,5 +1,6 @@
 import {createRemoteJWKSet, jwtVerify} from 'jose';
 import {readJSON} from './_hubdata.js';
+import {accountsSchema,configuration,validEmail} from './_hubaccounts.js';
 
 const googleKeys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 const sessionCookie = '__Host-synpla-hub';
@@ -8,20 +9,6 @@ const minute = 60000;
 const challengeTTL = 15*minute;
 const sessionTTL = 12*60*minute;
 const invitationTTL = 72*60*minute;
-const emailPattern = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/;
-const validEmail = email => typeof email === 'string' && email.length <= 254 && emailPattern.test(email);
-
-function configuration(env) {
-  const clientId = env.HUB_GOOGLE_CLIENT_ID;
-  if (!env.WA_DB || typeof clientId !== 'string' || !/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)) return;
-  let slots;
-  try { slots=JSON.parse(env.HUB_USERS); } catch { return; }
-  if (!Array.isArray(slots) || slots.length !== 2 || !validEmail(slots[1]) ||
-      (slots[0] !== null && !validEmail(slots[0]))) return;
-  const emails=slots.map(s=>s?.toLowerCase()??null);
-  if (emails[0] === emails[1]) return;
-  return {clientId,emails};
-}
 
 function cookie(request,name) {
   const pair=(request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='));
@@ -47,7 +34,7 @@ const limited = ()=>json(429,{error:'limit'});
 const conflict = ()=>json(409,{error:'conflict'});
 
 const schema = [
-  'CREATE TABLE IF NOT EXISTS hub_accounts (advisor INTEGER PRIMARY KEY CHECK(advisor IN (0,1)), email TEXT NOT NULL UNIQUE, subject TEXT NOT NULL UNIQUE, revoked INTEGER NOT NULL DEFAULT 0)',
+  accountsSchema,
   'CREATE TABLE IF NOT EXISTS hub_sessions (hash TEXT PRIMARY KEY, subject TEXT NOT NULL, expires INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS hub_challenges (nonce TEXT PRIMARY KEY, expires INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS hub_requests (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, subject TEXT NOT NULL UNIQUE, expires INTEGER NOT NULL)',

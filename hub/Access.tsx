@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react'
-import {ArrowLeft,ArrowUpRight,Check,Clock3,Copy,ShieldCheck,X,UserRoundCheck} from 'lucide-react'
+import {ArrowLeft,ArrowUpRight,Check,Clock3,Copy,LoaderCircle,Mail,ShieldCheck,X,UserRoundCheck} from 'lucide-react'
 import {api,ApiError,readable} from './api'
 import type {Auth} from './model'
 
@@ -141,7 +141,34 @@ export function TeamDialog({auth,close,refresh,notify}:{auth:Auth,close:()=>void
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [copied,setCopied]=useState(false)
+  const [mail,setMail]=useState<'idle'|'sending'|'sent'|{error:string}>('idle')
+  const sending=mail==='sending'
+  const testing=useRef(false)
   const url=location.origin+'/hub/'
+  useEffect(()=>{
+    if(mail!=='sent')return
+    const timer=window.setTimeout(()=>setMail('idle'),10*60*1000)
+    return ()=>window.clearTimeout(timer)
+  },[mail])
+  async function testMail(){
+    if(testing.current||busy||mail==='sent')return
+    const unconfirmed='No se pudo confirmar el envío. Revisa tu correo antes de repetir la prueba.'
+    testing.current=true
+    setMail('sending')
+    try{
+      const result=await api<{ok:boolean}>('mail','POST',{})
+      if(result.ok!==true)throw Error(unconfirmed)
+      setMail('sent')
+    }catch(e){
+      let message=readable(e)
+      if(e instanceof ApiError){
+        if(e.status===429)message='Espera 10 minutos desde la última prueba para enviar otra.'
+        if(e.status===502||e.status===0)message=unconfirmed
+        if(e.status===503)message='Los avisos por Gmail no están disponibles ahora. Inténtalo más tarde.'
+      }
+      setMail({error:message})
+    }finally{testing.current=false}
+  }
   async function apply(){
     if(!confirm||busy)return
     setBusy(true);setError('')
@@ -152,7 +179,7 @@ export function TeamDialog({auth,close,refresh,notify}:{auth:Auth,close:()=>void
       setConfirm(null)
     }catch(e){setError(readable(e))}finally{setBusy(false)}
   }
-  return <Dialog heading="Accesos del equipo" close={close} busy={busy} small>
+  return <Dialog heading="Accesos del equipo" close={close} busy={busy||sending} small>
     <div className="team-dialog">
     {confirm?<><p>{confirm.action==='approve'?'Confirma con Ian que este es su correo. Al aprobarlo podrá consultar y modificar todos los clientes y cotizaciones.':confirm.action==='revoke'?'Esta cuenta perderá el acceso y se cerrarán todas sus sesiones.':'Se descartará la solicitud de esta cuenta.'}</p>
       <b>{confirm.email}</b>
@@ -160,14 +187,28 @@ export function TeamDialog({auth,close,refresh,notify}:{auth:Auth,close:()=>void
       <button className="btn primary" disabled={busy} onClick={apply}>{confirm.action==='approve'?'Confirmar acceso':confirm.action==='revoke'?'Revocar acceso':'Rechazar solicitud'}</button></div></>:
     <>
       <div className="who"><ShieldCheck/><div><strong>{auth.user?.name} · Administrador</strong><small>{auth.user?.email}</small></div></div>
-      {auth.partner?<div className="who"><UserRoundCheck/><div><strong>Ian · Asesor</strong><small>{auth.partner}</small></div><button className="text-link" onClick={()=>setConfirm({action:'revoke',id:auth.partner!,email:auth.partner!})}>Revocar</button></div>:
+      {auth.partner?<div className="who"><UserRoundCheck/><div><strong>Ian · Asesor</strong><small>{auth.partner}</small></div><button className="text-link" disabled={sending} onClick={()=>setConfirm({action:'revoke',id:auth.partner!,email:auth.partner!})}>Revocar</button></div>:
       <><p>Comparte el enlace con Ian. Después de entrar con Google, deberá seleccionar «Solicitar acceso».</p>
       <div className="copy"><code>{url}</code><button className="btn" onClick={async()=>{try{await navigator.clipboard.writeText(url);setCopied(true)}catch{setError('Selecciona el enlace y cópialo manualmente.')}}}>{copied?<Check/>:<Copy/>}{copied?'Copiado':'Copiar'}</button></div>
       <h3>Solicitudes pendientes</h3>
       {auth.requests?.length?auth.requests.map(r=><div className="request" key={r.id}><b>{r.email}</b>
-        <div className="actions"><button className="btn" onClick={()=>setConfirm({...r,action:'decline'})}>Rechazar</button><button className="btn primary" onClick={()=>setConfirm({...r,action:'approve'})}>Aprobar</button></div></div>):
+        <div className="actions"><button className="btn" disabled={sending} onClick={()=>setConfirm({...r,action:'decline'})}>Rechazar</button><button className="btn primary" disabled={sending} onClick={()=>setConfirm({...r,action:'approve'})}>Aprobar</button></div></div>):
         <p>No hay solicitudes pendientes.</p>}
-      <button className="text-link" disabled={busy} onClick={()=>{setBusy(true);refresh().then(()=>setError('')).catch(e=>setError(readable(e))).finally(()=>setBusy(false))}}>{busy?'Actualizando…':'Actualizar solicitudes'}</button></>}
+      <button className="text-link" disabled={busy||sending} onClick={()=>{setBusy(true);refresh().then(()=>setError('')).catch(e=>setError(readable(e))).finally(()=>setBusy(false))}}>{busy?'Actualizando…':'Actualizar solicitudes'}</button></>}
+      <section className="mail-test" aria-labelledby="mail-heading">
+        <h3 id="mail-heading">Avisos por Gmail</h3>
+        <p id="mail-info">Las cuentas aprobadas recibirán las nuevas solicitudes de cotización. La prueba va solo a tu correo.</p>
+        <div className="mail-row">
+          <button type="button" className={mail==='sent'?'btn mail-sent':'btn'} aria-describedby="mail-info" aria-busy={sending}
+            disabled={busy||sending||mail==='sent'} onClick={testMail}>
+            {sending?<LoaderCircle className="spinning" aria-hidden/>:mail==='sent'?<Check aria-hidden/>:<Mail aria-hidden/>}
+            Enviar prueba
+          </button>
+          {typeof mail==='object'?<span role="alert">{mail.error}</span>:
+            <span role="status" aria-atomic="true">{sending?'Enviando la prueba a tu correo…':
+              mail==='sent'?'Prueba enviada. Revisa tu correo.':'Una prueba cada 10 minutos.'}</span>}
+        </div>
+      </section>
     </>}
     {error&&<div className="err" role="alert">{error}</div>}
     </div>

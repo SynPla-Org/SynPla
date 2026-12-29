@@ -44,7 +44,15 @@ El acceso usa Google Identity Services y las funciones `/api/hub/auth` y `/api/h
 
 El socio entra con su cuenta y selecciona «Solicitar acceso». El administrador debe verificar por otro canal que el correo pertenece al socio y aprobarlo en «Accesos del equipo». Las solicitudes pendientes vencen a las 72 horas. Solo se admite un socio activo. Al revocarlo, se invalidan sus sesiones. La sesión dura hasta 12 horas. El acceso al Hub no concede permisos en Drive, Cloudflare ni GitHub.
 
-El envío automático a los dos correos queda pendiente. La opción de correo de config.js solo abre un cliente de correo y no distribuye cotizaciones.
+### Avisos de cotización
+
+Cada nueva solicitud guardada desde el formulario del portafolio genera un aviso para la cuenta de Google del administrador. El socio recibe una copia oculta si estaba aprobado al registrarse la solicitud y sigue autorizado en el momento del envío. Los cambios de estado, las cotizaciones internas y las solicitudes anteriores a la aprobación del socio no generan avisos adicionales.
+
+El flujo privado «SYNPLA · Avisos de cotización» usa una conexión de Gmail para enviar correo desde la cuenta del administrador. Es independiente de la copia en Sheets. El mensaje incluye el servicio, el asesor, las fechas en hora de Lima y el enlace a Clientes. El teléfono, el presupuesto y el texto del proyecto se omiten del correo. La opción de correo público de `config.js` funciona por separado.
+
+Guarda en los secretos de Cloudflare Pages `MAIL_WEBHOOK` con la URL de producción del flujo sin `/sync` y `MAIL_KEY` con la clave exclusiva de la cabecera `X-Synpla-Key`. Tras cambiar los secretos, vuelve a desplegar. En «Accesos del equipo», el administrador puede enviar una prueba a su propia cuenta cada diez minutos. La prueba no crea registros comerciales.
+
+En D1, `hub_mail` conserva una fila por solicitud. Una fila `pending` se procesa con actividad del formulario o del Hub. El estado `sent` indica que el flujo confirmó el envío y `skipped` indica que se omitió por falta de acceso. Si persiste `unconfirmed`, revisa el historial del flujo y los correos enviados antes de repetir el envío. Ante una respuesta incierta se evita el reintento automático para prevenir duplicados.
 
 ## Edición
 

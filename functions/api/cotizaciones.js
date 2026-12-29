@@ -1,5 +1,6 @@
 import {advisorCookie, checkRequest, nextAdvisor, reply, savedAdvisor} from '../_contact.js';
 import {configuredCRM,dispatchCRM,hubSchema,readJSON} from '../_hubdata.js';
+import {dispatchMail,reserveMail} from '../_hubmail.js';
 
 const services = new Set([
   'Sistema empresarial', 'Business software',
@@ -53,7 +54,8 @@ async function digests(key, ip, data) {
 
 // D1 ejecuta todo el lote en una transacción. Solo el intento que conserva la reserva
 // asigna un turno y registra el cliente y su envío pendiente. La IP nunca se almacena en claro.
-async function reserve(db, {id, fingerprint, source, saved, attempt, now, data, payload}) {
+async function reserve(env, {id, fingerprint, source, saved, attempt, now, data, payload}) {
+  const db=env.WA_DB;
   const sql = (statement,...args) => args.length ? db.prepare(statement).bind(...args) : db.prepare(statement);
   const result = await db.batch([
     ...hubSchema(db),
@@ -91,6 +93,7 @@ async function reserve(db, {id, fingerprint, source, saved, attempt, now, data, 
     sql(`INSERT INTO crm_outbox (id,payload,advisor,created)
         SELECT id,?,advisor,created FROM crm_requests WHERE id=? AND attempt=? AND confirmed=0`,
       JSON.stringify(payload),id,attempt),
+    ...reserveMail(env,{id,attempt,tipo:data.tipo}),
     sql(`SELECT intake_hash AS fingerprint,intake_advisor AS advisor,1 AS registered
         FROM hub_clients WHERE id=?
         UNION ALL SELECT fingerprint,advisor,0 AS registered FROM crm_requests WHERE id=?
@@ -118,7 +121,7 @@ export async function onRequest(ctx) {
     const saved = savedAdvisor(request);
     const attempt = crypto.randomUUID();
     const {id} = data;
-    const row = await reserve(env.WA_DB,{id,fingerprint,source,saved,attempt,now,data,payload});
+    const row = await reserve(env,{id,fingerprint,source,saved,attempt,now,data,payload});
     const limited = () => reply(429,{error:'limit'},{'Retry-After':'900'});
     if (!row) return limited();
     if (row.fingerprint !== fingerprint) return reply(409,{error:'conflict'});
@@ -126,7 +129,7 @@ export async function onRequest(ctx) {
     if (row.advisor !== 0 && row.advisor !== 1) return unavailable();
     if (row.advisor !== saved) headers = advisorCookie(row.advisor);
     // El acuse público corresponde al guardado duradero en el Hub.
-    await dispatchCRM(ctx,id);
+    await Promise.all([dispatchCRM(ctx,id),dispatchMail(ctx,id)]);
     return reply(200,{ok:true,id},headers);
   } catch {
     return unavailable(headers);

@@ -140,6 +140,13 @@ h3{font-size:16px;letter-spacing:-.025em;font-weight:800}
 .who .text-link{margin-left:auto}
 .who>div{min-width:0}
 .team-dialog p{line-height:1.65;color:var(--gray)}
+.mail-test{border-top:1px solid var(--line);padding-top:16px}
+.mail-test p{margin:4px 0 12px;font-size:13px}
+.mail-row{display:flex;align-items:center;flex-wrap:wrap;gap:9px 14px}
+.mail-row .btn{color:var(--blue)}
+.mail-row .mail-sent{color:#087153;cursor:default;opacity:1}
+.mail-row span{flex:1 1 166px;font-size:13px;color:var(--gray)}
+.mail-row [role=alert]{color:#922f1a}
 .copy{justify-content:space-between;padding:8px 10px;background:#f5f7fb;border-radius:10px;font-size:13px}
 .copy code{min-width:0;user-select:all}
 .request{display:grid;gap:12px;padding:15px;border:1px solid var(--line);border-radius:12px}
@@ -172,5 +179,6 @@ h3{font-size:16px;letter-spacing:-.025em;font-weight:800}
   .client-form fieldset{grid-template-columns:minmax(0,1fr);gap:13px;padding:17px}
   .client-form :is(input,select,textarea){font-size:16px}.sheet-head,.sheet-end,.team-dialog{padding:15px}
   .sheet-end .btn{font-size:12px;flex:1;padding:6px}.sheet-end svg{display:none}.copy{flex-wrap:wrap}
+  .mail-row .btn{flex:1 0 auto}
 }
 @media(max-width:380px){.top nav svg{display:none}.page-title .btn{font-size:12px}.profile svg{display:none}.stat>span svg:first-child{display:none}.pending{font-size:12px}}
