@@ -163,12 +163,12 @@ h3{font-size:16px;letter-spacing:-.025em;font-weight:800}
 .copy code{min-width:0;user-select:all}
 .request{display:grid;gap:12px;padding:15px;border:1px solid var(--line);border-radius:12px}
 @media(prefers-reduced-motion:no-preference){.spinning{animation:spin 1.2s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
-@media(max-width:1000px){
+@media(max-width:1160px){
   .stats{gap:12px}.stat{padding:15px}.stat>span{gap:7px}.stat>span svg:last-child,.person span{display:none}
   .topbox{gap:25px}.top nav{gap:20px}.overview{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
   .agenda button{gap:9px;grid-template-columns:66px minmax(0,1fr) auto auto}
 }
-@media(max-width:940px){
+@media(max-width:1040px){
   .topbox{height:auto;display:grid;grid-template-columns:1fr auto;grid-template-rows:62px 46px;gap:0}
   .top nav{grid-column:1/-1;grid-row:2;justify-content:space-around}
   .top nav a{font-size:13px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -193,5 +193,11 @@ h3{font-size:16px;letter-spacing:-.025em;font-weight:800}
   .sheet-end .btn{font-size:12px;flex:1;padding:6px}.sheet-end svg{display:none}.copy{flex-wrap:wrap}
   .mail-row .btn{flex:1 0 auto}
 }
-@media(max-width:435px){.top nav svg{display:none}.top nav a{font-size:clamp(11px,3.25vw,13px)}}
+@media(max-width:550px){
+  .topbox{grid-template-rows:57px 56px}
+  .top nav{gap:0;margin-inline:-7px}
+  .top nav a{font-size:clamp(10px,2.67vw,12px);flex-direction:column;justify-content:center;gap:3px;padding-inline:3px}
+  .top nav svg{width:17px;height:17px}
+}
+@media(max-width:350px){.top nav{margin-inline:-12px}.top nav a{padding:0;font-size:9.8px}}
 @media(max-width:380px){.page-title .btn{font-size:12px}.profile svg{display:none}.stat>span svg:first-child{display:none}.pending{font-size:12px}}

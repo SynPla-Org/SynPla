@@ -74,6 +74,18 @@ Los secretos de Pages `DIGEST_WEBHOOK` y `DIGEST_KEY` corresponden al flujo «SY
 
 GitHub puede retrasar una ejecución o pausar la programación tras 60 días de inactividad del repositorio público. Si el resumen no se procesó, abrir el Hub entre las 09:30 y las 12:00 de Lima permite recuperarlo. Para restablecer el horario, revisa «Resumen diario de SYNPLA Hub» en la pestaña Actions. Si se cambia el repositorio o el propietario, actualiza también la identidad esperada en `functions/api/hub/digest.js`.
 
+### Finanzas por proyecto
+
+[Finanzas](https://synpla.pages.dev/hub/#finanzas) utiliza la sesión privada del Hub. Las cuentas aprobadas pueden configurar acuerdos, registrar movimientos y anularlos. El servicio `/api/hub/finance` guarda los datos en D1 y conserva las revisiones de los acuerdos, la autoría y las anulaciones. Los importes quedan fuera del portafolio, los mensajes, las hojas de solicitudes y el documento sincronizado del portafolio.
+
+En «Proyectos», abre «Finanzas» y confirma la moneda, el importe acordado y el reparto. La cotización sugiere un precio. Solo un cobro registrado aumenta la caja. La moneda queda fija mientras existan movimientos activos. PEN y USD se presentan por separado. El porcentaje de Ian completa el 100 % tras asignar las partes de Darío y SYNPLA. También puedes dejar el reparto pendiente. Editar un acuerdo recalcula el reparto completo del proyecto y respeta los pagos ya hechos.
+
+Los adelantos y demás ingresos, menos las devoluciones, dan el cobro neto. Se descuentan los gastos del proyecto y se reparte solo el resultado positivo. Los importes se calculan en céntimos y las fracciones sobrantes se asignan por restos mayores. Los gastos de bolsillo se suman al saldo del socio que los cubrió. Registra las entregas y reembolsos realizados en «Pago a socio» para descontarlos de su saldo. El Hub no ejecuta transferencias. La proyección del acuerdo completo supone que los gastos actuales se mantienen.
+
+«Todo SYNPLA» muestra la caja y el fondo para herramientas y activos. Los ingresos generales aumentan el fondo y los gastos generales lo reducen sin cambiar el reparto de cada proyecto. Los déficits y el efectivo comprometido con los socios limitan el disponible. Registra cada compra una sola vez. Si es exclusiva de un proyecto, asígnala a ese proyecto. Si es compartida, usa «Gasto general».
+
+El historial permite filtrar por fecha, tipo y texto, incluir anulaciones y descargar un CSV local. Para corregir un asiento, anula el movimiento original y crea el correcto. Conserva los archivos descargados en un espacio privado.
+
 ## Edición
 
 - En `config.js` se definen la organización, los perfiles y el correo comercial. Usa solo datos públicos. Un correo válido activa el enlace de contacto y el botón que abre el cliente de correo. Si está vacío, el visitante puede copiar, descargar o compartir el resumen si el dispositivo lo permite.

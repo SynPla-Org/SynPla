@@ -49,6 +49,8 @@
 .pj-assignee{font-size:13px;font-weight:650;gap:7px}
 .pj-assignee b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#e5edff;color:#2146bf;font-size:12px}
 .pj-card footer button{font-size:12px;min-height:29px}
+.pj-card footer button:first-of-type{flex:none}
+.pj-card footer button:last-of-type{overflow:hidden}
 
 .pj-form{display:flex;flex-direction:column;max-height:calc(90dvh - 69px)}
 .pj-tabs{padding:0 24px;column-gap:22px;border-bottom:1px solid var(--line)}

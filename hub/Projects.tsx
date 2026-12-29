@@ -4,6 +4,7 @@ import {Dialog} from './Access'
 import {api,ApiError,readable} from './api'
 import {money,team,today,type Client,type Project,type Quote} from './model'
 import './projects.css'
+import {Wallet} from 'lucide-react'
 
 type Props = {
   clients: Client[]
@@ -11,6 +12,7 @@ type Props = {
   quotes: Quote[]
   save: (project:Project)=>Promise<void>
   onClient: (id:string)=>void
+  onFinance: (id:string)=>void
 }
 type Status = Project['status']
 type Tab = 'project'|'tasks'|'github'
@@ -38,7 +40,7 @@ function Progress({tasks}:{tasks:Project['tasks']}){
   </span>
 }
 
-export default function Projects({clients,quotes,projects,save,onClient}:Props){
+export default function Projects({clients,quotes,projects,save,onClient,onFinance}:Props){
   const [editor,setEditor]=useState<Editor|null>(null)
   const [query,setQuery]=useState('')
   const [status,setStatus]=useState('')
@@ -97,6 +99,9 @@ export default function Projects({clients,quotes,projects,save,onClient}:Props){
         <button className="pj-open-tasks" onClick={()=>edit('tasks')} aria-label={'Gestionar tareas de '+p.title}><Progress tasks={p.tasks}/></button>
         <footer>
           <span className="pj-assignee"><b aria-hidden>{team[p.advisor][0]}</b>{team[p.advisor]}</span>
+          <button className="text-link" onClick={()=>onFinance(p.id)} aria-label={'Finanzas de '+p.title}>
+            <Wallet size={15} aria-hidden/>Finanzas
+          </button>
           <button className="text-link" onClick={()=>edit('github')} title={p.repo||'Vincular repositorio'} aria-label={'GitHub de '+p.title}>
             <GitBranch size={15} aria-hidden/><span>{p.repo||'Vincular repo'}</span>
           </button>

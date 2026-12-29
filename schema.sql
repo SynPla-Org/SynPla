@@ -60,3 +60,37 @@ CREATE TABLE IF NOT EXISTS hub_projects (
 CREATE TABLE IF NOT EXISTS hub_digests (
   day TEXT PRIMARY KEY, state TEXT NOT NULL, created INTEGER NOT NULL
 );
+
+-- Finanzas de SYNPLA. Montos en céntimos y porcentajes en puntos básicos.
+CREATE TABLE IF NOT EXISTS hub_finance_plans (
+    projectId TEXT NOT NULL REFERENCES hub_projects(id),
+    version INTEGER NOT NULL CHECK(version>0),
+    currency TEXT NOT NULL CHECK(currency IN ('PEN','USD')),
+    budget INTEGER CHECK(budget BETWEEN 0 AND 9999999999),
+    darioBps INTEGER, companyBps INTEGER,
+    author INTEGER NOT NULL CHECK(author IN (0,1)), createdAt TEXT NOT NULL,
+    CHECK ((darioBps IS NULL AND companyBps IS NULL) OR
+      (typeof(darioBps)='integer' AND typeof(companyBps)='integer'
+      AND darioBps>=0 AND companyBps>=0 AND darioBps+companyBps<=10000)),
+    PRIMARY KEY (projectId,version)
+  );
+
+CREATE TABLE IF NOT EXISTS hub_finance_entries (
+    id TEXT PRIMARY KEY, projectId TEXT, planVersion INTEGER,
+    currency TEXT NOT NULL CHECK(currency IN ('PEN','USD')),
+    kind TEXT NOT NULL CHECK(kind IN ('advance','income','expense','payout','refund')),
+    cents INTEGER NOT NULL CHECK(cents BETWEEN 1 AND 9999999999),
+    date TEXT NOT NULL, note TEXT NOT NULL,
+    party TEXT NOT NULL CHECK(party IN ('company','dario','ian')),
+    author INTEGER NOT NULL CHECK(author IN (0,1)), createdAt TEXT NOT NULL,
+    voidedAt TEXT NOT NULL DEFAULT '', voidedBy INTEGER CHECK(voidedBy IN (0,1)),
+    FOREIGN KEY (projectId,planVersion) REFERENCES hub_finance_plans(projectId,version),
+    CHECK ((projectId IS NULL)=(planVersion IS NULL)),
+    CHECK (projectId IS NOT NULL OR (kind IN ('income','expense') AND party='company')),
+    CHECK (kind='expense' OR (kind='payout' AND party<>'company')
+      OR (kind IN ('advance','income','refund') AND party='company')),
+    CHECK ((voidedAt='')=(voidedBy IS NULL))
+  );
+
+CREATE INDEX IF NOT EXISTS hub_finance_active ON hub_finance_entries(projectId,currency)
+    WHERE voidedAt='';

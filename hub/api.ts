@@ -9,7 +9,7 @@ export class ApiError extends Error {
       'No pudimos conectar con SYNPLA Hub. Vuelve a intentarlo.')
   }
 }
-export async function api<T>(path:'auth'|'data'|'mail'|'github'|`github?repo=${string}`,method='GET',body?:object):Promise<T>{
+export async function api<T>(path:'auth'|'data'|'mail'|'finance'|'github'|`github?repo=${string}`,method='GET',body?:object):Promise<T>{
   const res=await fetch('/api/hub/'+path,{method,headers:{'X-Synpla-Hub':'1','Content-Type':'application/json'},
     body:body?JSON.stringify(body):undefined,credentials:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(path==='mail'?32000:18000)})
     .catch(()=>{throw new ApiError(0,{error:'offline'})})

@@ -124,7 +124,7 @@ export function Login({auth,onSession,initialError}:{auth:Auth|null,onSession:(a
           <strong className="req-email">{ask.email}</strong>
           <button className="btn primary" disabled={busy} onClick={()=>verify(ask.credential,true)}>Solicitar acceso</button>
           <button className="text-link" onClick={reload} disabled={busy}>Cambiar de cuenta</button></>:
-        <><p>Usa tu cuenta de Google para gestionar clientes, cotizaciones y proyectos.</p>
+        <><p>Usa tu cuenta de Google para gestionar clientes, cotizaciones, proyectos y finanzas.</p>
           <div className="gis" aria-busy={busy||loading}>
             {(busy||loading)&&<div role="status">{busy?'Verificando tu cuenta…':'Preparando el acceso…'}</div>}
             <div ref={slot} className={busy?'wait-google':''}/>
@@ -181,7 +181,7 @@ export function TeamDialog({auth,close,refresh,notify}:{auth:Auth,close:()=>void
   }
   return <Dialog heading="Accesos del equipo" close={close} busy={busy||sending} small>
     <div className="team-dialog">
-    {confirm?<><p>{confirm.action==='approve'?'Confirma con Ian que este es su correo. Podrá consultar y editar clientes, cotizaciones y proyectos, y recibirá los avisos del equipo.':confirm.action==='revoke'?'Esta cuenta perderá el acceso, dejará de recibir avisos y se cerrarán todas sus sesiones.':'Se descartará la solicitud de esta cuenta.'}</p>
+    {confirm?<><p>{confirm.action==='approve'?'Confirma con Ian que este es su correo. Podrá consultar y editar clientes, cotizaciones, proyectos y finanzas, y recibirá los avisos del equipo.':confirm.action==='revoke'?'Esta cuenta perderá el acceso, dejará de recibir avisos y se cerrarán todas sus sesiones.':'Se descartará la solicitud de esta cuenta.'}</p>
       <b>{confirm.email}</b>
       <div className="actions"><button className="btn" disabled={busy} onClick={()=>setConfirm(null)}>Cancelar</button>
       <button className="btn primary" disabled={busy} onClick={apply}>{confirm.action==='approve'?'Confirmar acceso':confirm.action==='revoke'?'Revocar acceso':'Rechazar solicitud'}</button></div></>:

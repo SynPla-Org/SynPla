@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {LayoutDashboard,PanelsTopLeft,Files,FolderKanban,UsersRound,LogOut,RotateCw,Check,ChevronDown} from 'lucide-react'
+import {LayoutDashboard,PanelsTopLeft,Files,FolderKanban,Wallet,UsersRound,LogOut,RotateCw,Check,ChevronDown} from 'lucide-react'
 import {type Auth,type Client,type Data,type Project,type Quote,type Stage,type User,today,afterDays} from './model'
 import {api,ApiError,readable} from './api'
 import {Brand,Login,TeamDialog} from './Access'
@@ -10,10 +10,11 @@ import './style.css'
 import Board from './Board'
 import Quotes from './Quotes'
 import Projects from './Projects'
+import Finance from './Finance'
 
-const pages=['Resumen','Clientes','Cotizaciones','Proyectos']
-const icons=[LayoutDashboard,PanelsTopLeft,Files,FolderKanban]
-const fragments=['#resumen','#clientes','#cotizaciones','#proyectos']
+const pages=['Resumen','Clientes','Cotizaciones','Proyectos','Finanzas']
+const icons=[LayoutDashboard,PanelsTopLeft,Files,FolderKanban,Wallet]
+const fragments=['#resumen','#clientes','#cotizaciones','#proyectos','#finanzas']
 const current=()=>Math.max(0,fragments.indexOf(location.hash))
 
 function App(){
@@ -36,6 +37,7 @@ function Workspace({auth,user,update}:{auth:Auth,user:User,update:(a:Auth)=>void
   const [error,setError]=useState('')
   const [message,setMessage]=useState('')
   const [client,setClient]=useState<Client|null>(null)
+  const [scope,setScope]=useState('*')
   const [team,setTeam]=useState(false)
   const [menu,setMenu]=useState(false)
   const [quote,setQuote]=useState<{clientId:string}|null>(null)
@@ -132,7 +134,9 @@ function Workspace({auth,user,update}:{auth:Auth,user:User,update:(a:Auth)=>void
       {data&&page===0&&<Summary {...data} open={open} change={change} addQuote={()=>newQuote()}/>}
       {data&&page===1&&<Board clients={data.clients} open={open} move={(c,s)=>save('client',{...c,stage:s},'Etapa actualizada')}/>}
       {data&&page===2&&<Quotes {...data} save={q=>save('quote',q,'Cotización guardada')} start={quote} onStartHandled={()=>setQuote(null)} onClient={open}/>}
-      {data&&page===3&&<Projects {...data} save={p=>save('project',p,'Proyecto guardado')} onClient={open}/>}
+      {data&&page===3&&<Projects {...data} save={p=>save('project',p,'Proyecto guardado')} onClient={open}
+        onFinance={id=>{setScope(id);change(4)}}/>}
+      {data&&page===4&&<Finance {...data} scope={scope} setScope={setScope} notify={notify} goProjects={()=>change(3)}/>}
     </main>
     {team&&user.advisor===1&&<TeamDialog auth={auth} close={()=>setTeam(false)} refresh={checkAccess} notify={notify}/>}
     {client&&<ClientDialog initial={client} save={c=>save('client',c,'Cliente guardado')} close={()=>setClient(null)} quote={newQuote}/>}
