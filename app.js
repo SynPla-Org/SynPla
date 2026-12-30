@@ -49,6 +49,7 @@
   // Las ventanas salen con una animación breve antes de cerrarse de verdad.
   function dismiss(dialog) {
     if (!dialog.open || dialog.classList.contains('closing')) return;
+    dialog.dispatchEvent(new Event('dismiss'));
     if (calm.matches) return dialog.close();
     dialog.classList.add('closing');
     const done = () => {
@@ -88,24 +89,45 @@
     $('.org').href = 'https://github.com/' + config.githubOrganizacion;
   }
   const buttons = all('[data-filter]');
-  buttons.forEach(
-    (btn) =>
-      (btn.onclick = () => {
-        buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === btn)));
-        let order = 0;
-        all('[data-kind]').forEach((card) => {
-          card.hidden = btn.dataset.filter !== 'all' && card.dataset.kind !== btn.dataset.filter;
-          if (!card.hidden && !calm.matches && card.animate)
-            card.animate(
-              [
-                {opacity: 0, transform: 'translateY(14px)'},
-                {opacity: 1, transform: 'none'},
-              ],
-              {duration: 480, delay: order++ * 45, easing: ease, fill: 'backwards'},
-            );
-        });
-      }),
-  );
+  const cards = all('[data-project]');
+  const visibleCards = () => cards.filter((card) => !card.hidden);
+  const hosted =
+    /^\/(en\/)?(index\.html)?$/.test(location.pathname) && /^https?:$/.test(location.protocol);
+  const currentFilter = () =>
+    buttons.find(
+      (b) => b.dataset.filter === new URL(location.href).searchParams.get('categoria'),
+    ) || buttons[0];
+  function filterBy(btn, animate = false) {
+    buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === btn)));
+    let count = 0;
+    for (const card of cards) {
+      card.hidden = btn.dataset.filter !== 'all' && card.dataset.category !== btn.dataset.filter;
+      if (card.hidden) continue;
+      if (animate && !calm.matches && card.animate)
+        card.animate(
+          [
+            {opacity: 0, transform: 'translateY(14px)'},
+            {opacity: 1, transform: 'none'},
+          ],
+          {duration: 380, delay: count * 35, easing: ease, fill: 'backwards'},
+        );
+      count++;
+    }
+    $('#resultCount').textContent =
+      btn.textContent + ' · ' + count + (en ? ' of ' : ' de ') + cards.length;
+  }
+  for (const btn of buttons) {
+    btn.onclick = () => {
+      if (btn.getAttribute('aria-pressed') === 'true') return;
+      filterBy(btn, true);
+      if (!hosted) return;
+      const url = new URL(location.href);
+      if (btn.dataset.filter === 'all') url.searchParams.delete('categoria');
+      else url.searchParams.set('categoria', btn.dataset.filter);
+      url.hash = 'proyectos';
+      history.pushState(null, '', url);
+    };
+  }
   const delivered = $('#delivered');
   function simulate() {
     $('#done').textContent = delivered.value;
@@ -121,10 +143,62 @@
     $('#email').href = 'mailto:' + email;
     $('#send').hidden = false;
   }
+  const service = $('#cotizar select');
+  const goal = $('#cotizar textarea');
+  let reference;
+  let manualService = false;
+  function suggestGoal() {
+    const selected = service.selectedOptions[0].dataset;
+    goal.placeholder = en ? selected.exampleEn : selected.example;
+  }
+  service.onchange = () => {
+    manualService = true;
+    suggestGoal();
+  };
   $('#servicios .link').onclick = () => {
     $('#other').selected = true;
+    manualService = true;
+    suggestGoal();
+  };
+  const referenceLine = () =>
+    reference
+      ? (en ? 'Reference: ' : 'Referencia: ') + reference.querySelector('h3').textContent
+      : '';
+  // El Hub recibe la referencia dentro del objetivo. Nunca recortar un borrador ya escrito.
+  function updateLimit() {
+    const used = reference ? referenceLine().length + 2 : 0;
+    const limit = goal.maxLength - used;
+    const length = goal.value.trim().length;
+    const error =
+      length > limit
+        ? en
+          ? 'Shorten the goal or remove the reference.'
+          : 'Acorta el objetivo o quita la referencia.'
+        : '';
+    goal.setCustomValidity(error);
+    $('#goalHint span').textContent = error;
+    $('#remaining').textContent = length + ' / ' + limit;
+  }
+  goal.oninput = updateLimit;
+  function showReference(card) {
+    suggestGoal();
+    reference = card;
+    $('#reference').hidden = !card;
+    if (card) {
+      $('#reference strong').textContent = card.querySelector('h3').textContent;
+      const thumb = card.querySelector('.cover img').cloneNode();
+      thumb.removeAttribute('class');
+      thumb.loading = 'eager';
+      $('.reference-image').replaceChildren(thumb);
+    }
+    updateLimit();
+  }
+  $('#removeReference').onclick = () => {
+    showReference(null);
+    service.focus({preventScroll: true});
   };
   function translate() {
+    const index = service.selectedIndex;
     document.documentElement.lang = en ? 'en' : 'es';
     $('#lang').textContent = en ? 'ES' : 'EN';
     $('#lang').ariaLabel = en ? 'Cambiar a español' : 'Switch to English';
@@ -134,16 +208,24 @@
       if (!el.dataset.es) el.dataset.es = el.textContent;
       el.textContent = el.dataset[en ? 'en' : 'es'];
     });
+    service.selectedIndex = index;
+    showReference(reference);
+    document.dispatchEvent(new Event('languagechange'));
   }
-  translate();
-  $('#lang').onclick = () => {
-    const index = $('select').selectedIndex;
-    en = !en;
+  function restoreView() {
+    if (hosted) en = location.pathname.startsWith('/en/');
     translate();
-    $('select').selectedIndex = index;
-    if (/^\/(en\/)?(index\.html)?$/.test(location.pathname) && location.protocol === 'https:')
-      history.replaceState(null, '', (en ? '/en/' : '/') + location.hash);
+    filterBy(hosted ? currentFilter() : $('[data-filter][aria-pressed="true"]'));
+    if (viewer.open && currentProject.hidden) dismiss(viewer);
+    else if (viewer.open) prepareScreens(currentProject);
+  }
+  $('#lang').onclick = () => {
+    en = !en;
+    if (hosted)
+      history.replaceState(null, '', (en ? '/en/' : '/') + location.search + location.hash);
+    restoreView();
   };
+  window.addEventListener('popstate', restoreView);
   function menu(open) {
     $('#menu').classList.toggle('open', open);
     $('#toggle').setAttribute('aria-expanded', String(open));
@@ -164,17 +246,41 @@
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#toggle')) menu(false);
   });
+  const viewer = $('#screens');
   const stage = $('#screens .screen-stage');
+  let currentProject;
   function zoomScreen(zoom) {
     stage.setAttribute('aria-pressed', String(zoom));
+    $('#screenHint span:first-of-type').hidden = zoom;
+    $('#screenHint span:last-of-type').hidden = !zoom;
     stage.scrollTop = stage.scrollLeft = 0;
   }
-  stage.onclick = () => zoomScreen(stage.getAttribute('aria-pressed') !== 'true');
+  $('#screenHint').onclick = stage.onclick = () =>
+    zoomScreen(stage.getAttribute('aria-pressed') !== 'true');
   function prepareScreens(card) {
-    const shots = [...card.querySelectorAll('.project-screens img')];
+    currentProject = card;
+    const projects = visibleCards();
+    const index = projects.indexOf(card);
+    const shots = [...card.querySelectorAll('.cover img')];
     const title = card.querySelector('h3').textContent;
     const options = $('#screenOptions');
+    const id = card.dataset.project;
+    $('#projectNumber').textContent = [index + 1, projects.length]
+      .map((n) => String(n).padStart(2, '0'))
+      .join(' / ');
+    $('#previousProject').disabled = $('#nextProject').disabled = projects.length < 2;
     $('#screenTitle').textContent = title;
+    $('#projectTag').textContent = card.querySelector('.badge').textContent;
+    $('#projectDescription').textContent = card.querySelector('p').textContent;
+    all('[data-info]').forEach((info) => {
+      info.hidden = info.dataset.info !== id;
+    });
+    $('#sampleNote').hidden = card.dataset.kind !== 'public' || id === 'pilecola';
+    $('#visitProject').hidden = id !== 'diseno';
+    $('#projectLinks').replaceChildren(
+      ...[...card.querySelectorAll('a.link')].map((link) => link.cloneNode(true)),
+    );
+    viewer.scrollTop = $('.viewer-copy').scrollTop = 0;
     const controls = shots.map((shot) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -191,31 +297,63 @@
       };
       return button;
     });
+    options.hidden = controls.length < 2;
     options.replaceChildren(...controls);
-    // En pantallas estrechas se distingue mejor la captura vertical.
     const first = matchMedia('(max-width: 640px)').matches
       ? shots.findIndex((shot) => shot.classList.contains('project-mobile'))
       : 0;
     controls[Math.max(0, first)].click();
   }
-  all('[data-modal]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const modal = $('#' + b.dataset.modal);
-        if (modal.id === 'screens') prepareScreens(b.closest('article'));
-        modal.showModal();
-        modal.scrollTop = 0;
-      }),
-  );
-  all('dialog').forEach((d) => {
-    d.querySelectorAll('button.close,a[href="#contacto"]').forEach(
-      (el) =>
-        (el.onclick = () => {
-          if (el.matches('a'))
-            $('select').selectedIndex = d.id === 'case1' ? 0 : d.id === 'folio' ? 2 : 1;
-          dismiss(d);
-        }),
+  function moveProject(delta) {
+    const projects = visibleCards();
+    prepareScreens(
+      projects[(projects.indexOf(currentProject) + delta + projects.length) % projects.length],
     );
+  }
+  $('#previousProject').onclick = () => moveProject(-1);
+  $('#nextProject').onclick = () => moveProject(1);
+  viewer.addEventListener('keydown', (event) => {
+    if (
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.target.closest('input, .screen-stage, #screenOptions')
+    )
+      return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      moveProject(event.key === 'ArrowLeft' ? -1 : 1);
+    }
+  });
+  all('[data-modal="screens"]').forEach((b) => {
+    b.onclick = () => {
+      prepareScreens(b.closest('article'));
+      viewer.showModal();
+      viewer.scrollTop = 0;
+    };
+  });
+  $('#screens a[href="#cotizar"]').onclick = (event) => {
+    event.preventDefault();
+    if (viewer.classList.contains('closing')) return;
+    if (!manualService)
+      service.selectedIndex = {system: 0, store: 1, web: 2, mobile: 2}[
+        currentProject.dataset.category
+      ];
+    showReference(currentProject);
+    viewer.addEventListener(
+      'close',
+      () => {
+        if (location.hash !== '#cotizar') location.hash = 'cotizar';
+        $('#cotizar').scrollIntoView({block: 'start'});
+        service.focus({preventScroll: true});
+      },
+      {once: true},
+    );
+    dismiss(viewer);
+  };
+  restoreView();
+  all('dialog').forEach((d) => {
+    d.querySelector('button.close').onclick = () => dismiss(d);
     d.addEventListener('cancel', (e) => {
       e.preventDefault();
       dismiss(d);
@@ -237,17 +375,27 @@
       if (!field.reportValidity()) return;
     }
     const {nombre, tipo, objetivo, presupuesto} = Object.fromEntries(new FormData(form));
+    const claveRevision = JSON.stringify([
+      nombre,
+      service.selectedIndex,
+      presupuesto,
+      objetivo,
+      reference?.dataset.project,
+    ]);
+    const objetivoCompleto = [referenceLine(), objetivo].filter(Boolean).join('\n\n');
     const msg = (
       en
         ? [
             'Hi SYNPLA! I’d like a quote.\nService: ' + tipo,
             'Name or company: ' + nombre,
+            referenceLine(),
             presupuesto && 'Estimated budget: ' + presupuesto,
             'Goal: ' + objetivo,
           ]
         : [
             '¡Hola, SYNPLA! Quisiera una cotización.\nServicio: ' + tipo,
             'Nombre o empresa: ' + nombre,
+            referenceLine(),
             presupuesto && 'Presupuesto estimado: ' + presupuesto,
             'Objetivo: ' + objetivo,
           ]
@@ -270,7 +418,14 @@
     const dialog = $('#brief');
     dialog.dispatchEvent(
       new CustomEvent('review', {
-        detail: {nombre, tipo, presupuesto, objetivo, idioma: en ? 'en' : 'es'},
+        detail: {
+          nombre,
+          tipo,
+          presupuesto,
+          objetivo: objetivoCompleto,
+          claveRevision,
+          idioma: en ? 'en' : 'es',
+        },
       }),
     );
     dialog.showModal();

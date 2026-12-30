@@ -32,58 +32,61 @@
 </header>
 <section class="hero wrap">
 <div>
-<div class="eyebrow"><b></b><span data-en="Software studio · Peru">Estudio de software · Perú</span></div>
+<div class="eyebrow"><b aria-hidden="true"></b><span data-en="Software studio based in Peru">Estudio de software en Perú</span></div>
 <h1><span data-en="Custom software">Software a medida</span> <em data-en="for your business.">para tu empresa.</em></h1>
-<p data-en="We build apps, online stores and business systems. We can also fix, connect and extend the software you already use.">Creamos aplicaciones, tiendas online y sistemas de gestión. También corregimos, conectamos y ampliamos el software que ya usas.</p>
-<div class="hero-links"><a class="pill blue" href="#proyectos"><span data-en="View work">Ver proyectos</span><i>↓</i></a>
-<a class="more" href="#servicios"><span data-en="Our services">Qué hacemos</span> <i>↗</i></a></div>
+<p data-en="We build apps, online stores and business software. We also connect your existing tools to automate repetitive tasks.">Creamos apps, tiendas online y sistemas de gestión. Conectamos las herramientas que ya usas para automatizar tareas repetitivas.</p>
+<div class="hero-links"><a class="pill blue" href="#cotizar"><span data-en="Get a quote">Cotizar mi proyecto</span><i>↗</i></a>
+<a class="more" href="#proyectos"><span data-en="Explore work">Ver proyectos</span><i>↓</i></a></div>
 </div>
-<figure><canvas width="1100" height="960" tabindex="0" aria-label="Escultura interactiva. Gira con las flechas. Interactive sculpture. Use arrow keys to rotate."></canvas>
-<figcaption><svg width="23" height="16" viewBox="0 0 23 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 10C-6 3 20 1 22 7Q22 11 9 11m3-3-3 3 3 3"/></svg><span data-en="Drag to rotate">Arrastra para girar</span></figcaption></figure>
+<figure><canvas width="1160" height="960" tabindex="0" aria-label="Símbolo de SYNPLA. Gira con las flechas. SYNPLA symbol. Use arrow keys to rotate."></canvas>
+<figcaption><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5"/></svg><span data-en="Drag to rotate">Arrastra para girar</span></figcaption></figure>
 </section>
 </div>
 <section id="proyectos" class="wrap block">
 <div class="heading"><h2 data-en="Selected work">Proyectos destacados</h2>
 <div class="filters" role="group" aria-label="Proyectos / Work">
 <button data-filter="all" aria-pressed="true" data-en="All">Todos</button>
-<button data-filter="business" aria-pressed="false" data-en="Client work">Empresas</button>
-<button data-filter="public" aria-pressed="false" data-en="Other projects">Otros proyectos</button>
+<button data-filter="system" aria-pressed="false" data-en="Business systems">Sistemas</button>
+<button data-filter="store" aria-pressed="false" data-en="Stores">Tiendas</button>
+<button data-filter="web" aria-pressed="false" data-en="Websites">Web</button>
+<button data-filter="mobile" aria-pressed="false" data-en="Mobile">Móvil</button>
 </div></div>
+<span class="sr-only" id="resultCount" role="status"></span>
 <div class="grid gallery">
-<article data-kind="business">
-<a class="cover erp" href="https://erp-quimicorp.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Abrir ERP Quimicorp / Open Quimicorp ERP">
+<article data-kind="business" data-category="system" data-project="quimicorp">
+<button class="cover erp" data-modal="screens" aria-haspopup="dialog" aria-label="Ver caso ERP Quimicorp / View Quimicorp ERP case study">
 <span class="project-screens" aria-hidden="true">
-<img class="project-desktop" src="assets/proyectos/quimicorp-escritorio.jpg" width="1440" height="900" alt="" decoding="async">
-<img class="project-mobile" src="assets/proyectos/quimicorp-movil.jpg" width="384" height="831" alt="" decoding="async"></span>
-<span class="badge" data-en="ERP · Manufacturing">ERP · Industria</span><i class="round">↗</i></a>
+<img class="project-desktop" data-view-es="Escritorio" data-view-en="Desktop" src="assets/proyectos/quimicorp-escritorio.jpg" width="1440" height="900" alt="" decoding="async">
+<img class="project-mobile" data-view-es="Celular" data-view-en="Mobile" src="assets/proyectos/quimicorp-movil.jpg" width="384" height="831" alt="" decoding="async"></span>
+<span class="badge" data-en="ERP · Manufacturing">ERP · Industria</span><i class="round">↗</i></button>
 <h3 data-en="Quimicorp ERP">ERP Quimicorp</h3>
 <p data-en="Quimicorp Perú tracks orders, raw materials and production batches from the initial quote to the final delivery.">Quimicorp Perú gestiona pedidos, insumos y lotes de producción desde la cotización hasta la entrega final.</p>
-<a class="link" href="https://erp-quimicorp.vercel.app/" target="_blank" rel="noopener noreferrer" data-en="Open ERP ↗">Ver ERP ↗</a>
-<button class="link" data-modal="case1"><span data-en="Try a partial delivery">Probar una entrega parcial</span> ↗</button></article>
-<article data-kind="business">
-<button class="cover shop" data-modal="case2" aria-label="Ver proyecto Origen 360 / View Origen 360 project">
+<div class="project-actions"><button class="link" data-modal="screens" aria-haspopup="dialog"><span data-en="Try a partial delivery">Probar una entrega parcial</span> ↗</button>
+<a class="link" href="https://erp-quimicorp.vercel.app/" target="_blank" rel="noopener noreferrer" data-en="Open ERP ↗">Ver ERP ↗</a></div></article>
+<article data-kind="business" data-category="store" data-project="origen360">
+<button class="cover shop" data-modal="screens" aria-haspopup="dialog" aria-label="Ver proyecto Origen 360 / View Origen 360 project">
 <span class="project-screens" aria-hidden="true">
-<img class="project-desktop" src="assets/proyectos/origen360-escritorio.jpg" width="1434" height="896" alt="" decoding="async">
-<img class="project-mobile" src="assets/proyectos/origen360-movil.jpg" width="384" height="831" alt="" decoding="async"></span>
+<img class="project-desktop" data-view-es="Escritorio" data-view-en="Desktop" src="assets/proyectos/origen360-escritorio.jpg" width="1434" height="896" alt="" decoding="async">
+<img class="project-mobile" data-view-es="Celular" data-view-en="Mobile" src="assets/proyectos/origen360-movil.jpg" width="384" height="831" alt="" decoding="async"></span>
 <span class="badge" data-en="Project in progress">Proyecto en proceso</span><i class="round">↗</i></button>
 <h3>Origen 360</h3>
-<p data-en="A Peruvian marketplace where shoppers can browse different brands and add products to one cart.">Marketplace peruano para explorar distintas marcas y reunir sus productos en un solo carrito.</p>
-<button class="link" data-modal="case2"><span data-en="View project">Ver proyecto</span> ↗</button></article>
-<article data-kind="business">
-<button class="cover shot-cover" data-modal="folio" aria-label="Portafolio de diseñadora / Designer portfolio">
-<img class="shot" src="assets/proyectos/portafolio-diseno.webp" alt="" width="1600" height="1000" loading="lazy" decoding="async">
+<p data-en="A Peruvian marketplace to browse by brand or category and shop with a single cart.">Marketplace peruano para buscar por marca o categoría y comprar en un solo carrito.</p>
+<button class="link" data-modal="screens" aria-haspopup="dialog"><span data-en="View project">Ver proyecto</span> ↗</button></article>
+<article data-kind="business" data-category="web" data-project="diseno">
+<button class="cover shot-cover" data-modal="screens" aria-haspopup="dialog" aria-label="Portafolio de diseñadora / Designer portfolio">
+<img class="shot" data-view-es="Portafolio" data-view-en="Portfolio" src="assets/proyectos/portafolio-diseno.webp" alt="" width="1600" height="1000" loading="lazy" decoding="async">
 <span class="badge" data-en="Graphic design · Client work">Diseño gráfico · Encargo</span><i class="round">↗</i></button>
 <h3 data-en="Designer portfolio">Portafolio de diseñadora</h3>
 <p data-en="A graphic designer’s website to present her work, photography and tools to new clients.">Sitio para que una diseñadora gráfica presente sus trabajos, su fotografía y sus herramientas a nuevos clientes.</p>
-<button class="link" data-modal="folio"><span data-en="View project">Ver proyecto</span> ↗</button></article>
-<article data-kind="public">
-<a class="cover shot-cover" href="https://pilecola.netlify.app/" target="_blank" rel="noopener noreferrer" aria-label="Pilecola · Ver sitio / View site">
-<img class="shot" src="assets/proyectos/pilecola.webp" alt="" width="1600" height="1000" loading="lazy" decoding="async">
-<span class="badge">React · Material UI</span><i class="round">↗</i></a>
+<button class="link" data-modal="screens" aria-haspopup="dialog"><span data-en="View project">Ver proyecto</span> ↗</button></article>
+<article data-kind="public" data-category="web" data-project="pilecola">
+<button class="cover shot-cover" data-modal="screens" aria-haspopup="dialog" aria-label="Ver captura de Pilecola / View Pilecola screenshot">
+<img class="shot" data-view-es="Catálogo" data-view-en="Catalog" src="assets/proyectos/pilecola.webp" alt="" width="1600" height="1000" loading="lazy" decoding="async">
+<span class="badge">React · Material UI</span><i class="round">↗</i></button>
 <h3>Pilecola</h3>
 <p data-en="Movie catalog with featured releases, ratings and carousels of popular titles, designed for desktop and mobile.">Catálogo de películas con estrenos destacados, calificaciones y carruseles de títulos populares, pensado para escritorio y celular.</p>
 <a class="link" href="https://pilecola.netlify.app/" target="_blank" rel="noopener noreferrer" data-en="View site ↗">Ver sitio ↗</a><a class="link" href="https://github.com/ianbazan/AppPeliculas" target="_blank" rel="noopener noreferrer">GitHub · @ianbazan ↗</a></article>
-<article data-kind="public">
+<article data-kind="public" data-category="system" data-project="reportes">
 <button class="cover reports" data-modal="screens" aria-haspopup="dialog" aria-label="Ver capturas de Reportes diarios / View Daily reports screenshots">
 <span class="project-screens" aria-hidden="true">
 <img class="project-desktop" src="assets/proyectos/reportes-escritorio.webp" width="1265" height="712" alt="" data-view-es="Panel de reportes" data-view-en="Reports dashboard" loading="lazy" decoding="async">
@@ -94,7 +97,7 @@
 <div class="project-actions">
 <button class="link" data-modal="screens" aria-haspopup="dialog"><span data-en="View screenshots">Ver capturas</span> ↗</button>
 <a class="link" href="https://github.com/Felakz/Reportes" target="_blank" rel="noopener noreferrer">GitHub · @Felakz ↗</a></div></article>
-<article data-kind="public">
+<article data-kind="public" data-category="web" data-project="clases">
 <button class="cover countdown" data-modal="screens" aria-haspopup="dialog" aria-label="Ver capturas de Inicio de clases / View University countdown screenshots">
 <span class="project-screens" aria-hidden="true">
 <img class="project-desktop" src="assets/proyectos/clases-escritorio.webp" width="1200" height="750" alt="" data-view-es="Buscador" data-view-en="Search" loading="lazy" decoding="async">
@@ -105,7 +108,7 @@
 <div class="project-actions">
 <button class="link" data-modal="screens" aria-haspopup="dialog"><span data-en="View screenshots">Ver capturas</span> ↗</button>
 <a class="link" href="https://github.com/ianbazan/Contador_Universidades" target="_blank" rel="noopener noreferrer">GitHub · @ianbazan ↗</a></div></article>
-<article data-kind="public">
+<article data-kind="public" data-category="store" data-project="ecomarket">
 <button class="cover market" data-modal="screens" aria-haspopup="dialog" aria-label="Ver capturas de EcoMarket / View EcoMarket screenshots">
 <span class="project-screens" aria-hidden="true">
 <img class="project-desktop" src="assets/proyectos/ecomarket-escritorio.webp" width="1329" height="831" alt="" data-view-es="Catálogo" data-view-en="Catalog" loading="lazy" decoding="async">
@@ -116,7 +119,7 @@
 <div class="project-actions">
 <button class="link" data-modal="screens" aria-haspopup="dialog"><span data-en="View screenshots">Ver capturas</span> ↗</button>
 <a class="link" href="https://github.com/Felakz/EcoMarket-utp" target="_blank" rel="noopener noreferrer">GitHub · @Felakz ↗</a></div></article>
-<article data-kind="public">
+<article data-kind="public" data-category="mobile" data-project="kuraq">
 <button class="cover kuraq" data-modal="screens" aria-haspopup="dialog" aria-label="Ver capturas de Kuraq / View Kuraq screenshots">
 <span class="project-screens" aria-hidden="true">
 <img class="project-mobile" src="assets/proyectos/kuraq-inicio.webp" width="414" height="896" alt="" data-view-es="Inicio" data-view-en="Home" loading="lazy" decoding="async">
@@ -129,12 +132,12 @@
 <button class="link" data-modal="screens" aria-haspopup="dialog"><span data-en="View screenshots">Ver capturas</span> ↗</button>
 <a class="link" href="https://github.com/Felakz/Kuraq-App" target="_blank" rel="noopener noreferrer">GitHub · @Felakz ↗</a></div></article>
 </div>
-<p class="caption" data-en="Selected past and ongoing projects by our team. The Quimicorp ERP delivery simulator uses sample data.">Selección de trabajos previos y en curso del equipo. El simulador de entregas de Quimicorp usa datos de ejemplo.</p>
+<p class="caption" data-en="Past and ongoing projects by our team. The delivery simulator and demos of Daily reports, University countdown, EcoMarket and Kuraq use sample data.">Trabajos previos y en curso del equipo. El simulador de entregas y las capturas de Reportes diarios, Inicio de clases, EcoMarket y Kuraq usan datos de ejemplo.</p>
 </section>
 <section class="wrap block" id="servicios">
 <div class="service-head"><h2 data-en="Our services">Qué hacemos</h2>
 <p class="intro" data-en="Tell us where the work slows down. We can start with a single fix or plan an entire product with you.">Cuéntanos qué tarea te quita tiempo. Podemos empezar con una corrección puntual o diseñar contigo un producto completo.</p>
-<a class="link" href="#contacto"><span data-en="Ask about another service">Consultar por otro servicio</span> ↗</a></div>
+<a class="link" href="#cotizar"><span data-en="Ask about another service">Consultar por otro servicio</span> ↗</a></div>
 <div class="catalog">
 <details open><summary data-en="Business software, ERP and CRM">Sistemas empresariales, ERP y CRM</summary><p data-en="We build systems for sales, customer relationships, inventory, production and billing. We start with the process that takes up most of your team’s time.">Desarrollamos sistemas para gestionar ventas, clientes, inventario, producción y cobranzas. Empezamos por el proceso que más tiempo le quita a tu equipo.</p></details>
 <details><summary data-en="E-commerce">Comercio electrónico</summary><p data-en="We design the shopping experience from product discovery to checkout, and define how to connect payments, stock and delivery.">Diseñamos el recorrido desde el catálogo hasta la compra. Definimos contigo cómo conectar los pagos, las existencias y la entrega de pedidos.</p></details>
@@ -159,70 +162,81 @@
 <li><b data-en="Launch">Lanzamiento</b><span data-en="We deploy, train your team and agree on support.">Publicamos, capacitamos y definimos el soporte.</span></li></ol></div>
 </section>
 <section id="contacto"><div class="wrap grid">
+<svg aria-hidden="true" class="contact-mark" viewBox="-50 -5 660 580" fill="none" stroke="currentColor" stroke-width="1.5">
+<path id="markLayer" d="M48 124L292 0L482 98L262 208L476 321V446L248 570L142 512V478L411 337L48 139ZM0 144L360 340L269 389L116 307V494L0 429Z"/>
+<use href="#markLayer" x="16"/><use href="#markLayer" x="32"/><use href="#markLayer" x="48"/><use href="#markLayer" x="64"/><use href="#markLayer" x="80"/><use href="#markLayer" x="96"/>
+</svg>
 <div><h2 data-en="Let’s talk about your project.">Hablemos de tu proyecto.</h2>
-<p data-en="Start a conversation or prepare a quote request with the details of your project.">Escríbenos directamente o prepara una solicitud de cotización con los detalles de tu proyecto.</p>
+<p data-en="What would you like to improve? Tell us how you work today and what you’d like to change. We’ll help you define the first step.">Cuéntanos cómo trabajas hoy y qué te gustaría mejorar. Te ayudamos a definir el primer paso.</p>
 <button type="button" hidden class="pill chat" data-whatsapp="direct"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 11.8a9.45 9.45 0 0 1-14 8.4L2 21.7l1.5-5.3a9.45 9.45 0 1 1 18-4.6Z"/><path fill="currentColor" stroke="none" d="M8.1 6.8c.5 0 .9 0 1.1.6l1 2.2c.1.4-.3.8-.8 1.4-.2.2-.1.5.1.7.6.9 1.7 2 3.1 2.5.3.1.5.1.7-.1l1.1-1.3c.1-.2.4-.2.7-.1l2.1 1.1c.3.2.3.4.3.7-.1 1.5-1.5 2.7-3.1 2.5-2.8-.4-5.9-2.5-7.6-5.7C5.7 9 6.9 6.8 8.1 6.8Z"/></svg><span data-en="Chat on WhatsApp">Hablar por WhatsApp</span></button>
 <p class="advisor-note" data-en="When you open a chat or submit a request, a cookie remembers your advisor for 30 days in this browser.">Al abrir un chat o registrar una solicitud, una cookie recuerda a tu asesor durante 30 días en este navegador.</p>
 <p class="chat-status" id="chatStatus" role="status"></p>
 <a id="email" hidden></a><a id="orgContact" href="https://github.com/SynPla-Org" target="_blank" rel="noopener noreferrer" data-en="Visit SYNPLA on GitHub ↗">Visita SYNPLA en GitHub ↗</a></div>
-<form method="post" aria-labelledby="requestHeading">
+<form id="cotizar" method="post" aria-labelledby="requestHeading">
 <h3 id="requestHeading" data-en="Request a quote">Solicita una cotización</h3>
-<label><span data-en="What do you need?">¿Qué necesitas?</span><select name="tipo"><option data-en="Business software">Sistema empresarial</option><option data-en="E-commerce">Comercio electrónico</option><option data-en="Websites and apps">Sitios web y aplicaciones</option><option data-en="Automation and integrations">Automatización e integraciones</option><option data-en="Data and AI">Datos e inteligencia artificial</option><option data-en="Maintenance, fixes and upgrades">Mantenimiento, correcciones y mejoras</option><option data-en="Consulting, testing and deployment">Consultoría, pruebas y despliegue</option><option id="other" data-en="Other software request">Otro servicio de software</option><option data-en="I need advice">Necesito orientación</option></select></label>
+<div id="reference" hidden>
+<div class="reference-image" aria-hidden="true"></div>
+<div><span data-en="Project reference">Proyecto de referencia</span><strong></strong></div>
+<button type="button" id="removeReference" aria-label="Quitar referencia / Remove reference">×</button>
+</div>
+<label><span data-en="What do you need?">¿Qué necesitas?</span><select name="tipo"><option data-en="Business software" data-example="Por ejemplo, quiero ver cuánto stock queda al registrar una venta." data-example-en="For example, I want to check remaining stock when I record a sale.">Sistema empresarial</option><option data-en="E-commerce" data-example="Por ejemplo, quiero que mis clientes puedan comprar y seguir su pedido." data-example-en="For example, I want customers to buy products and track their orders.">Comercio electrónico</option><option data-en="Websites and apps" data-example="Por ejemplo, quiero que mis clientes reserven una cita desde su celular." data-example-en="For example, I want customers to book appointments on their phones.">Sitios web y aplicaciones</option><option data-en="Automation and integrations" data-example="Por ejemplo, quiero crear una tarea cada vez que llegue un pedido." data-example-en="For example, I want to create a task whenever an order comes in.">Automatización e integraciones</option><option data-en="Data and AI" data-example="Por ejemplo, quiero comparar las ventas de mis locales en un panel." data-example-en="For example, I want a dashboard to compare sales across stores.">Datos e inteligencia artificial</option><option data-en="Maintenance, fixes and upgrades" data-example="Por ejemplo, mi tienda demora en cargar en el celular." data-example-en="For example, my store loads slowly on mobile.">Mantenimiento, correcciones y mejoras</option><option data-en="Consulting, testing and deployment" data-example="Por ejemplo, necesito revisar mi aplicación antes de publicarla." data-example-en="For example, I need to review my app before launch.">Consultoría, pruebas y despliegue</option><option id="other" data-en="Other software request" data-example="Por ejemplo, necesito conectar mi sistema con una impresora de etiquetas." data-example-en="For example, I need to connect my system to a label printer.">Otro servicio de software</option><option data-en="I need advice" data-example="Por ejemplo, hoy llevo los pedidos en papel y a veces se me pasan algunos." data-example-en="For example, I track orders on paper and sometimes miss one.">Necesito orientación</option></select></label>
 <label><span data-en="Name or company">Nombre o empresa</span><input required maxlength="100" name="nombre" autocomplete="organization"></label>
 <label><span data-en="Estimated budget (optional)">Presupuesto estimado (opcional)</span>
 <input name="presupuesto" maxlength="65" placeholder="S/ · USD" autocomplete="off"></label>
-<label><span data-en="What would you like to build or improve?">¿Qué quieres crear o mejorar?</span><textarea required maxlength="900" name="objetivo" rows="3"></textarea></label>
+<label><span data-en="What would you like to build or improve?">¿Qué quieres crear o mejorar?</span><textarea required maxlength="900" name="objetivo" rows="3" aria-describedby="goalHint"></textarea></label>
+<div id="goalHint"><span></span><span id="remaining"></span></div>
 <button class="pill dark" type="submit" disabled><span data-en="Review my request">Revisar mi solicitud</span><i>↗</i></button>
 <p class="note" data-en="Review your summary first. You can open WhatsApp or ask us to contact you.">Primero revisa tu resumen. Luego puedes abrir WhatsApp o pedir que te contactemos.</p>
 </form></div></section>
 </main>
 <footer class="wrap"><a href="#inicio" class="brand"><img alt="SYNPLA" src="assets/logo-navy.svg"></a><a href="#inicio"><span data-en="Back to top">Volver arriba</span> ↑</a></footer>
 <dialog id="screens" aria-labelledby="screenTitle">
-<button class="close" aria-label="Cerrar / Close">×</button>
-<h2 id="screenTitle"></h2>
+<div class="viewer-bar">
+<div class="project-nav">
+<button type="button" id="previousProject" aria-label="Proyecto anterior / Previous project">←</button>
+<span id="projectNumber"></span>
+<button type="button" id="nextProject" aria-label="Proyecto siguiente / Next project">→</button>
+</div>
+<button class="close" aria-label="Cerrar / Close" autofocus>×</button>
+</div>
+<div class="viewer-body">
+<div class="viewer-media">
 <div id="screenOptions" role="group" aria-label="Capturas / Screenshots"></div>
 <button type="button" class="screen-stage" aria-pressed="false" aria-describedby="screenHint"></button>
-<small id="screenHint" data-en="Select the screenshot to zoom in or out. Sample data.">Pulsa la captura para ampliar o reducir. Datos de ejemplo.</small>
-</dialog>
-<dialog id="case1" aria-labelledby="t1"><button class="close" aria-label="Cerrar / Close">×</button>
-<small data-en="Quimicorp Perú · Manufacturing">Quimicorp Perú · Industria</small>
-<h2 id="t1" data-en="Quimicorp ERP">ERP Quimicorp</h2>
-<p data-en="Quimicorp Perú needed to track each order across production, quality control and dispatch, even when it shipped in several deliveries.">Quimicorp Perú necesitaba seguir cada pedido a través de producción, control de calidad y despacho, incluso cuando se entregaba en varias partes.</p>
-<h3 data-en="What was built">Qué se implementó</h3>
-<p data-en="The ERP links each batch to its formula, material usage and inventory movements. Once quality control releases a batch, the team can record each shipment and check the remaining quantity.">El ERP vincula cada lote con su fórmula, el consumo de insumos y los movimientos de inventario. Cuando Calidad libera el lote, el equipo registra cada despacho y consulta cuánto queda por entregar.</p>
+<button type="button" id="screenHint">
+<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5M7 10h6"/><path class="plus" d="M10 7v6"/></svg>
+<span data-en="Zoom in">Ampliar captura</span><span data-en="Zoom out" hidden>Reducir captura</span>
+</button>
+</div>
+<div class="viewer-copy">
+<span id="projectTag"></span>
+<h2 id="screenTitle" aria-live="polite"></h2>
+<p id="projectDescription"></p>
+<section data-info="quimicorp" hidden>
 <div class="demo">
 <label for="delivered" data-en="Try a delivery · Order of 100 units">Simula un despacho · Pedido de 100 unidades</label>
 <input id="delivered" type="range" min="0" max="100" value="60">
 <div><span><b id="done">60</b> <span data-en="shipped">enviadas</span></span>
 <span><output for="delivered" id="left">40</output> <span data-en="pending">pendientes</span></span></div>
 </div>
-<p data-en="The dispatch reference is checked so the same shipment cannot reduce stock twice.">El sistema verifica la guía para evitar descontar dos veces el mismo despacho del inventario.</p>
-<p>Next.js · TypeScript · NestJS · Prisma · PostgreSQL</p>
-<a class="link" href="https://erp-quimicorp.vercel.app/" target="_blank" rel="noopener noreferrer" data-en="Open Quimicorp ERP ↗">Abrir ERP Quimicorp ↗</a>
-<small data-en="The ERP requires an authorized account. This simulator uses sample data.">El ERP requiere una cuenta autorizada. El simulador usa datos de ejemplo.</small>
-<a class="pill blue" href="#contacto"><span data-en="Discuss a similar project">Consultar por un sistema similar</span> ↗</a></dialog>
-<dialog id="case2" aria-labelledby="t2"><button class="close" aria-label="Cerrar / Close">×</button>
-<small data-en="E-commerce · Project in progress">Comercio electrónico · Proyecto en proceso</small>
-<h2 id="t2">Origen 360</h2>
-<img class="store-preview" src="assets/proyectos/origen360-escritorio.jpg" width="1434" height="896" alt="Origen 360" decoding="async">
-<p data-en="We’re building a marketplace where shoppers can use one account to buy from different stores.">Estamos desarrollando una plataforma para comprar en distintas tiendas con una sola cuenta.</p>
-<h3 data-en="How it works">Cómo funciona</h3>
-<p data-en="Shoppers can search by brand or category and add products from different stores to one cart. Each seller manages their own catalog and orders from a dedicated dashboard.">Los compradores pueden buscar por marca o categoría y agregar productos de varias tiendas a un mismo carrito. Cada vendedor gestiona su catálogo y sus pedidos desde su propio panel.</p>
-<h3 data-en="Technology">Tecnologías</h3>
-<p>Next.js · TypeScript · NestJS · PostgreSQL</p>
-<a class="pill blue" href="#contacto"><span data-en="Discuss an online store">Consultar por una tienda</span> ↗</a></dialog>
-<dialog id="folio" aria-labelledby="tf">
-<button class="close" aria-label="Cerrar / Close">×</button>
-<small data-en="Client work · Graphic design">Encargo · Diseño gráfico</small>
-<h2 id="tf" data-en="Designer portfolio">Portafolio de diseñadora</h2>
-<p data-en="A graphic designer needed a website to present her experience, photography projects and tools, and to make it easy for new clients to reach her.">Una diseñadora gráfica necesitaba un sitio para presentar su experiencia, sus proyectos de fotografía y sus herramientas, y para que nuevos clientes pudieran contactarla con facilidad.</p>
-<h3 data-en="What was built">Qué se implementó</h3>
-<p data-en="Her work is grouped in a translucent folder that opens into an image viewer. A custom cursor guides the visit, and each section keeps the focus on the images.">Los trabajos se agrupan en una carpeta translúcida que se abre en un visor de imágenes. Un cursor propio acompaña el recorrido y cada sección mantiene la atención en las piezas.</p>
-<h3 data-en="Technology">Tecnologías</h3>
-<p>React · TypeScript · Vite</p>
-<a class="link" href="https://portfolio-ghi.netlify.app/" target="_blank" rel="noopener noreferrer" data-en="View the live site ↗">Ver el sitio publicado ↗</a>
-<small data-en="Screenshots of the live site.">Capturas del sitio publicado.</small>
-<a class="pill blue" href="#contacto"><span data-en="Discuss a portfolio site">Consultar por un portafolio</span> ↗</a>
+<small data-en="Sample data. Access to the ERP requires an authorized account.">Simulación con datos de ejemplo. Acceso privado al ERP.</small>
+<details><summary data-en="How it works">Cómo funciona</summary>
+<p data-en="The ERP tracks the formula and materials for each batch. After quality control, a unique dispatch reference prevents duplicate stock deductions.">El ERP registra la fórmula y los insumos de cada lote. Cuando Calidad lo libera, el sistema verifica la guía de despacho para evitar descontar dos veces el mismo envío.</p>
+<small>Next.js · TypeScript · NestJS · Prisma · PostgreSQL</small></details></section>
+<section data-info="origen360" hidden>
+<p data-en="Shoppers use one account across stores. Each seller manages their own catalog and orders.">El comprador usa una sola cuenta para todas las tiendas. Cada vendedor administra su catálogo y sus pedidos.</p>
+<small>Next.js · TypeScript · NestJS · PostgreSQL</small></section>
+<section data-info="diseno" hidden>
+<p data-en="A translucent folder opens into an image viewer. Visitors can explore each piece in detail and contact the designer directly.">Una carpeta translúcida se abre en un visor de imágenes. Cada visitante puede explorar las piezas en detalle y contactar directamente a la diseñadora.</p>
+<small>React · TypeScript · Vite</small></section>
+<small id="sampleNote" data-en="These screenshots use sample data." hidden>Las capturas usan datos de ejemplo.</small>
+<div class="viewer-actions">
+<a href="#cotizar" class="pill blue"><span data-en="Get a similar project">Quiero algo similar</span> <i aria-hidden="true">↗</i></a>
+<a id="visitProject" class="link" href="https://portfolio-ghi.netlify.app/" target="_blank" rel="noopener noreferrer" data-en="Visit website ↗">Ver sitio publicado ↗</a>
+<div id="projectLinks"></div>
+</div>
+</div>
+</div>
 </dialog>
 <dialog id="brief" aria-labelledby="t3"><button class="close" aria-label="Cerrar / Close">×</button>
 <h2 id="t3" data-en="Your quote request">Tu solicitud de cotización</h2>

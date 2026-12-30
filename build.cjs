@@ -62,9 +62,11 @@ for (const name of files.filter((file) => /\.(css|js)$/.test(file))) {
   const ext = path.extname(name);
   const target = name.slice(0, -ext.length) + '-' + hash + ext;
   versioned.set(target, bytes);
-  publicHtml = publicHtml.replaceAll('="' + name + '"', '="' + target + '"');
+  publicHtml = publicHtml.replaceAll('="' + name + '"', '="/' + target + '"');
 }
 // La versión en inglés se valida antes de tocar la compilación anterior.
+// Las capturas y el favicon deben seguir accesibles al cambiar de idioma sin recargar.
+publicHtml = publicHtml.replace(/\b(src|href)="assets\//g, '$1="/assets/');
 const englishHtml = english(publicHtml);
 // Preparar el Hub en memoria antes de reemplazar la última compilación.
 const hubOut = path.join(out, 'hub');
