@@ -50,24 +50,15 @@
 <button data-filter="public" aria-pressed="false" data-en="Other projects">Otros proyectos</button>
 </div></div>
 <div class="grid gallery">
-<article data-kind="business"><button class="cover erp" data-modal="case1" aria-label="Ver ERP Quimicorp / View Quimicorp ERP">
-<span class="badge" data-en="ERP · Manufacturing">ERP · Industria</span><i class="round">↗</i>
-<span class="mock quimicorp" aria-hidden="true">
-<span class="rail"><img src="assets/proyectos/quimicorp.png" width="3371" height="1911" alt="">
-<span><svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/></svg><span data-en="Orders">Pedidos</span></span>
-<span><svg viewBox="0 0 24 24"><path d="m12 2 10 5v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/></svg><span data-en="Inventory">Inventario</span></span>
-<span class="current"><svg viewBox="0 0 24 24"><path d="M2 21V4h4l1 9 7-5v5l8-5v13zM6 17h1m4 0h1m4 0h1"/></svg><span data-en="Production">Producción</span></span>
-<span><svg viewBox="0 0 24 24"><path d="m12 2 9 4v6q0 6-9 10-9-4-9-10V6ZM8 12l3 3 5-6"/></svg><span data-en="Quality">Calidad</span></span>
-<span><svg viewBox="0 0 24 24"><path d="M4 17H2V5h13v12H8m7-9h4l3 5v4h-2M15 17h1"/><circle cx="6" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg><span data-en="Dispatch">Despachos</span></span>
-</span>
-<span class="ui"><span class="qc-title"><strong data-en="Production">Producción</strong><span data-en="This month">Este mes</span></span>
-<span class="kpis"><span><span data-en="Batches">Lotes</span><b>24</b></span><span><span data-en="In progress">En proceso</span><b>08</b></span><span><span data-en="Released">Liberados</span><b>16</b></span></span>
-<span class="chart"><b data-en="Units shipped">Unidades despachadas</b>
-<svg viewBox="0 0 300 80" fill="none"><defs><linearGradient id="qc-fill" x2="0" y2="1"><stop stop-color="#00efc3" stop-opacity=".38"/><stop offset="1" stop-color="#00efc3" stop-opacity="0"/></linearGradient><path id="qc-trend" d="M0 65C12 62 17 49 30 49S47 59 60 55 78 27 94 27 112 43 127 43 153 29 169 31 192 51 213 41 234 14 247 14 265 26 276 23 289 9 296 8"/></defs>
-<path d="M0 10H300M0 37H300M0 64H300" stroke="#2b3e55" stroke-dasharray="4 4"/>
-<path d="M0 65C12 62 17 49 30 49S47 59 60 55 78 27 94 27 112 43 127 43 153 29 169 31 192 51 213 41 234 14 247 14 265 26 276 23 289 9 296 8V80H0Z" fill="url(#qc-fill)"/><use href="#qc-trend" stroke="#17eac4" stroke-width="2.7"/><circle cx="296" cy="8" r="3.6" fill="#50ffdf"/></svg></span></span></span></button>
+<article data-kind="business">
+<a class="cover erp" href="https://erp-quimicorp.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Abrir ERP Quimicorp / Open Quimicorp ERP">
+<span class="erp-screens" aria-hidden="true">
+<img class="erp-desktop" src="assets/proyectos/quimicorp-escritorio.jpg" width="1440" height="900" alt="" decoding="async">
+<img class="erp-mobile" src="assets/proyectos/quimicorp-movil.jpg" width="384" height="831" alt="" decoding="async"></span>
+<span class="badge" data-en="ERP · Manufacturing">ERP · Industria</span><i class="round">↗</i></a>
 <h3 data-en="Quimicorp ERP">ERP Quimicorp</h3>
 <p data-en="Quimicorp Perú tracks orders, raw materials and production batches from the initial quote to the final delivery.">Quimicorp Perú gestiona pedidos, insumos y lotes de producción desde la cotización hasta la entrega final.</p>
+<a class="link" href="https://erp-quimicorp.vercel.app/" target="_blank" rel="noopener noreferrer" data-en="Open ERP ↗">Ver ERP ↗</a>
 <button class="link" data-modal="case1"><span data-en="Try a partial delivery">Probar una entrega parcial</span> ↗</button></article>
 <article data-kind="business"><button class="cover shop" data-modal="case2" aria-label="Ver tienda online / Online store">
 <span class="badge" data-en="E-commerce · In progress">E-commerce · En desarrollo</span><i class="round">↗</i>
@@ -119,7 +110,7 @@
 <span class="link">GitHub · @Felakz</span>
 </a></article>
 </div>
-<p class="caption" data-en="Selected projects from our team’s prior and ongoing work. The ERP and store previews are illustrative and use sample data.">Selección de trabajos previos y en curso del equipo. Las vistas del ERP y de la tienda son ilustrativas y usan datos de ejemplo.</p>
+<p class="caption" data-en="Selected projects from our team’s prior and ongoing work. The Quimicorp ERP delivery simulator and store preview use sample data.">Selección de trabajos previos y en curso del equipo. El simulador de entregas de Quimicorp y la vista de la tienda usan datos de ejemplo.</p>
 </section>
 <section class="wrap block" id="servicios">
 <div class="service-head"><h2 data-en="Our services">Qué hacemos</h2>
@@ -180,7 +171,9 @@
 <span><output for="delivered" id="left">40</output> <span data-en="pending">pendientes</span></span></div>
 </div>
 <p data-en="The dispatch reference is checked so the same shipment cannot reduce stock twice.">El sistema verifica la guía para evitar descontar dos veces el mismo despacho del inventario.</p>
-<p>Next.js · TypeScript · NestJS · Prisma · PostgreSQL</p><small data-en="Illustrative interface and sample data.">Interfaz ilustrativa con datos de ejemplo.</small>
+<p>Next.js · TypeScript · NestJS · Prisma · PostgreSQL</p>
+<a class="link" href="https://erp-quimicorp.vercel.app/" target="_blank" rel="noopener noreferrer" data-en="Open Quimicorp ERP ↗">Abrir ERP Quimicorp ↗</a>
+<small data-en="The ERP requires an authorized account. This simulator uses sample data.">El ERP requiere una cuenta autorizada. El simulador usa datos de ejemplo.</small>
 <a class="pill blue" href="#contacto"><span data-en="Discuss a similar project">Consultar por un sistema similar</span> ↗</a></dialog>
 <dialog id="case2" aria-labelledby="t2"><button class="close" aria-label="Cerrar / Close">×</button>
 <small data-en="E-commerce · In development">Comercio electrónico · En desarrollo</small>

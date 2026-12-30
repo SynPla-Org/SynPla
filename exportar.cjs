@@ -7,7 +7,7 @@ const asset = (_, name) => {
     '.woff2': 'font/woff2',
     '.webp': 'image/webp',
     '.svg': 'image/svg+xml',
-    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
   };
   const mime = types[path.extname(name)];
   return (
@@ -24,7 +24,7 @@ const html = read('index.html')
       read('style.css') +
       '</style>',
   )
-  .replace(/(assets\/(?:[\w/-]+\.(?:svg|woff2|webp)|proyectos\/quimicorp\.png))/g, asset)
+  .replace(/(assets\/[\w/-]+\.(?:svg|woff2|webp|jpg))/g, asset)
   .replace(
     /<script src="([\w-]+\.js)"><\/script>/g,
     (_, name) => '<script>\n' + read(name).replace(/<\/script/gi, '<\\/script') + '\n</script>',
