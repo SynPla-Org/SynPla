@@ -1,7 +1,7 @@
 export class ApiError extends Error {
   constructor(
     public status: number,
-    public body: {error: string; email?: string},
+    public body: {error: string; email?: string; staffOnly?: boolean},
   ) {
     super(
       status === 409 && body.error === 'linked'
@@ -23,6 +23,7 @@ export class ApiError extends Error {
 export async function api<T>(
   path:
     | 'auth'
+    | 'staff'
     | 'data'
     | 'mail'
     | 'finance'

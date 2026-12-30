@@ -28,6 +28,27 @@ test('Las rutas locales suben a la raíz y los anclajes y enlaces externos no ca
   assert.doesNotMatch(page, /(src|href)="(?!#|https?:|mailto:|\.\.\/)/);
 });
 
+test('Fotografía conserva la autoría, los archivos y la ruta de cotización en ambos idiomas', () => {
+  for (const [page, base, service] of [
+    [html, '', 'Fotografía'],
+    [english(html), '../', 'Photography'],
+  ]) {
+    const section = page.match(/<section id="fotografia"[\s\S]+?<\/section>/)?.[0];
+    assert.ok(section?.includes('Leonardo Romero'));
+    assert.match(
+      section,
+      /href="https:\/\/leonardoromero\.pages\.dev\/" target="_blank" rel="noopener noreferrer"/,
+    );
+    assert.match(section, /id="photoQuote" href="#cotizar"/);
+    const files = [...section.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(
+      files,
+      ['02', '16', '21'].map((file) => base + 'assets/fotografia/' + file + '.jpg'),
+    );
+    assert.equal(page.match(/<option id="photoService"[^>]*>([^<]+)/)?.[1], service);
+  }
+});
+
 test('Rechaza un elemento traducible que contenga otras etiquetas', () => {
   assert.throws(
     () => english('<html lang="es"><p data-en="Hi">Hola <b>mundo</b></p></html>'),

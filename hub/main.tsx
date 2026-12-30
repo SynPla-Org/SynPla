@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {
+  Aperture,
   ChartSpline,
   LayoutDashboard,
   PanelsTopLeft,
@@ -20,6 +21,7 @@ import {
   type Project,
   type Quote,
   type Stage,
+  type StaffUser,
   type User,
   today,
   afterDays,
@@ -34,9 +36,19 @@ import Quotes from './Quotes';
 import Projects from './Projects';
 import Finance from './Finance';
 import Analytics from './Analytics';
+import Photography from './Photography';
+import './staff.css';
 
-const pages = ['Resumen', 'Clientes', 'Cotizaciones', 'Proyectos', 'Finanzas', 'Analítica'];
-const icons = [LayoutDashboard, PanelsTopLeft, Files, FolderKanban, Wallet, ChartSpline];
+const pages = [
+  'Resumen',
+  'Clientes',
+  'Cotizaciones',
+  'Proyectos',
+  'Finanzas',
+  'Analítica',
+  'Fotografía',
+];
+const icons = [LayoutDashboard, PanelsTopLeft, Files, FolderKanban, Wallet, ChartSpline, Aperture];
 const fragments = [
   '#resumen',
   '#clientes',
@@ -44,6 +56,7 @@ const fragments = [
   '#proyectos',
   '#finanzas',
   '#analitica',
+  '#fotografia',
 ];
 const current = () => Math.max(0, fragments.indexOf(location.hash));
 
@@ -60,27 +73,105 @@ function App() {
     window.addEventListener('pageshow', back);
     return () => window.removeEventListener('pageshow', back);
   }, []);
-  if (!auth?.user) return <Login auth={auth} initialError={error} onSession={setAuth} />;
-  return <Workspace auth={auth} user={auth.user} update={setAuth} />;
-}
-
-function Workspace({auth, user, update}: {auth: Auth; user: User; update: (a: Auth) => void}) {
-  // Este componente solo se monta tras recibir una cuenta aprobada. La marca de
-  // exclusión no contiene identidad ni da acceso y persiste al cerrar sesión.
+  const currentUser = auth?.user;
   useEffect(() => {
+    if (!currentUser) return;
     try {
       localStorage.setItem('synpla:team:v1', '1');
     } catch {
-      // Con almacenamiento bloqueado, el servidor también excluye al equipo.
+      /* También se aplica en el servidor. */
     }
     try {
       sessionStorage.removeItem('synpla:tab:v1');
     } catch {
-      // Una pestaña sin almacenamiento sigue pudiendo operar el Hub.
+      /* Almacenamiento opcional. */
     }
-  }, [user]);
+  }, [currentUser]);
+  if (!auth?.user) return <Login auth={auth} initialError={error} onSession={setAuth} />;
+  if ('role' in auth.user) return <PhotoWorkspace key={auth.user.id} member={auth.user} />;
+  return <Workspace auth={auth} user={auth.user} update={setAuth} />;
+}
+
+function PhotoWorkspace({member}: {member: StaffUser}) {
+  const [refresh, bump] = useState(0);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    document.title = 'Mis encargos · Fotografía · SYNPLA Hub';
+    const resume = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const auth = await api<Auth>('auth');
+        if (!auth.user || !('role' in auth.user) || auth.user.id !== member.id) {
+          location.reload();
+          return;
+        }
+        bump((n) => n + 1);
+        setError('');
+      } catch (e) {
+        setError(readable(e));
+      }
+    };
+    document.addEventListener('visibilitychange', resume);
+    const timer = window.setInterval(resume, 120000);
+    return () => {
+      document.removeEventListener('visibilitychange', resume);
+      window.clearInterval(timer);
+    };
+  }, [member.id]);
+  const signOut = async () => {
+    setBusy(true);
+    try {
+      await api('auth', 'DELETE');
+      window.google?.accounts.id.disableAutoSelect();
+      location.replace('/hub/');
+    } catch (e) {
+      setBusy(false);
+      setError(readable(e));
+    }
+  };
+  return (
+    <>
+      <header className="top">
+        <div className="topbox staff-top">
+          <Brand />
+          <div className="tools">
+            <strong className="staff-identity">{member.name}</strong>
+            <button
+              className="icon"
+              aria-label="Actualizar encargos"
+              onClick={() => bump((n) => n + 1)}
+            >
+              <RotateCw size={18} />
+            </button>
+            <button
+              className="btn staff-out"
+              aria-label="Cerrar sesión"
+              disabled={busy}
+              onClick={signOut}
+            >
+              <LogOut size={17} /> <span>Salir</span>
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="hub-main">
+        {error && (
+          <div role="alert" className="err">
+            {error}
+          </div>
+        )}
+        <Photography member={member} refresh={refresh} />
+      </main>
+    </>
+  );
+}
+
+function Workspace({auth, user, update}: {auth: Auth; user: User; update: (a: Auth) => void}) {
   const [page, setPage] = useState(current);
   const [data, setData] = useState<Data | null>(null);
+  const [photoRefresh, setPhotoRefresh] = useState(0);
+  const pending = (auth.requests?.length ?? 0) + (auth.staffRequests?.length ?? 0);
   const [analyticsRefresh, setAnalyticsRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -104,11 +195,17 @@ function Workspace({auth, user, update}: {auth: Auth; user: User; update: (a: Au
   }
   async function checkAccess() {
     const next = await api<Auth>('auth');
-    if (!next.user || next.user.email !== user.email) {
+    if (
+      !next.user ||
+      'role' in next.user ||
+      next.user.email !== user.email ||
+      next.user.advisor !== user.advisor
+    ) {
       location.reload();
       return;
     }
     update(next);
+    setPhotoRefresh((n) => n + 1);
   }
   async function reload(alsoAuth = true) {
     if (writing.current) return;
@@ -267,10 +364,10 @@ function Workspace({auth, user, update}: {auth: Auth; user: User; update: (a: Au
                 className="icon adm"
                 onClick={access}
                 title="Accesos del equipo"
-                aria-label={'Accesos del equipo · ' + (auth.requests?.length || 0) + ' pendientes'}
+                aria-label={'Accesos del equipo · ' + pending + ' pendientes'}
               >
                 <UsersRound size={19} />
-                {!!auth.requests?.length && <i />}
+                {!!pending && <i />}
               </button>
             )}
             <div ref={profile} className="profile">
@@ -313,14 +410,20 @@ function Workspace({auth, user, update}: {auth: Auth; user: User; update: (a: Au
             </button>
           </div>
         )}
-        {user.advisor === 1 && !!auth.requests?.length && (
+        {user.advisor === 1 && !!pending && (
           <button className="pending" onClick={access}>
             <UsersRound size={17} /> Hay solicitudes de acceso pendientes. <strong>Revisar</strong>
           </button>
         )}
-        {!data && !error && <p role="status">Cargando tu espacio…</p>}
+        {!data && !error && page !== 6 && <p role="status">Cargando tu espacio…</p>}
         {data && page === 0 && (
-          <Summary {...data} open={open} change={change} addQuote={() => newQuote()} />
+          <Summary
+            {...data}
+            photoRefresh={photoRefresh}
+            open={open}
+            change={change}
+            addQuote={() => newQuote()}
+          />
         )}
         {data && page === 1 && (
           <Board
@@ -359,6 +462,12 @@ function Workspace({auth, user, update}: {auth: Auth; user: User; update: (a: Au
           />
         )}
         {data && page === 5 && <Analytics refresh={analyticsRefresh} />}
+        {page === 6 && (
+          <Photography
+            refresh={photoRefresh}
+            openAccess={user.advisor === 1 ? access : undefined}
+          />
+        )}
       </main>
       {team && user.advisor === 1 && (
         <TeamDialog

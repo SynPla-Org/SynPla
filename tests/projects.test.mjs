@@ -103,6 +103,21 @@ function setup(t) {
   return {db, save, read, gh};
 }
 
+test('Aceptar fotografía propone tareas de sesión sin compartir la ficha comercial', async (t) => {
+  const {save, db} = setup(t);
+  for (const service of ['Fotografía', 'Photography']) {
+    const c = {...client(), service};
+    await save('client', c);
+    const result = await (
+      await save('quote', {...quote(c.id), title: 'Evento', status: 'accepted'})
+    ).json();
+    const p = result.projects.find((x) => x.clientId === c.id);
+    assert.ok(p.tasks.some((task) => task.title.includes('Fotografía')));
+    assert.ok(p.tasks.every((task) => !task.title.includes('repositorio')));
+  }
+  assert.equal(db.prepare('SELECT count(*) AS n FROM hub_photo_assignments').get().n, 0);
+});
+
 test('La aceptación crea exactamente un proyecto y conserva sus cambios al reenviar o reaceptar', async (t) => {
   const {save, read} = setup(t);
   const c = client();

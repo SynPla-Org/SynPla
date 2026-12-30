@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {
+  Camera,
   ArrowLeft,
   ArrowUpRight,
   Check,
@@ -185,12 +186,14 @@ export function Login({
 }) {
   const slot = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
-  const [ask, setAsk] = useState<{email: string; credential: string} | null>(null);
+  const [ask, setAsk] = useState<{email: string; credential: string; staffOnly: boolean} | null>(
+    null,
+  );
   const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const locking = useRef(false);
-  async function verify(credential: string, requestAccess = false) {
+  async function verify(credential: string, requestAccess = false, staff = false) {
     if (locking.current) return;
     locking.current = true;
     setBusy(true);
@@ -198,6 +201,7 @@ export function Login({
       const result = await api<Auth & {pending?: boolean}>('auth', 'POST', {
         credential,
         requestAccess,
+        staff,
       });
       if (result.pending) {
         setAsk(null);
@@ -206,7 +210,7 @@ export function Login({
       else setError('Vuelve a iniciar sesión.');
     } catch (e) {
       if (e instanceof ApiError && e.body.error === 'not_invited' && e.body.email)
-        setAsk({credential, email: e.body.email});
+        setAsk({credential, email: e.body.email, staffOnly: e.body.staffOnly === true});
       else if (e instanceof ApiError && e.body.error === 'pending') {
         setPending(true);
         setAsk(null);
@@ -263,7 +267,7 @@ export function Login({
         </div>
         <Blueprint />
         <div className="cover-text">
-          Gestión comercial <span aria-hidden="true">/</span> SYNPLA
+          Espacio del equipo <span aria-hidden="true">/</span> SYNPLA
         </div>
       </section>
       <section className="access">
@@ -303,19 +307,26 @@ export function Login({
               <button
                 className="btn primary"
                 disabled={busy}
-                onClick={() => verify(ask.credential, true)}
+                onClick={() => verify(ask.credential, true, true)}
               >
-                Solicitar acceso
+                <Camera aria-hidden /> Solicitar acceso a Fotografía
               </button>
+              {!ask.staffOnly && (
+                <button
+                  className="btn"
+                  disabled={busy}
+                  onClick={() => verify(ask.credential, true)}
+                >
+                  Solicitar acceso como socio
+                </button>
+              )}
               <button className="text-link" onClick={reload} disabled={busy}>
                 Cambiar de cuenta
               </button>
             </>
           ) : (
             <>
-              <p>
-                Usa tu cuenta de Google para gestionar clientes, cotizaciones, proyectos y finanzas.
-              </p>
+              <p>Usa tu cuenta de Google para entrar al espacio de trabajo de tu equipo.</p>
               <div className="gis" aria-busy={busy || loading}>
                 {(busy || loading) && (
                   <div role="status">
@@ -355,6 +366,7 @@ export function TeamDialog({
   const [confirm, setConfirm] = useState<{action: string; id: string; email: string} | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [name, setName] = useState('');
   const [copied, setCopied] = useState(false);
   const [mail, setMail] = useState<'idle' | 'sending' | 'sent' | {error: string}>('idle');
   const sending = mail === 'sending';
@@ -389,20 +401,22 @@ export function TeamDialog({
       testing.current = false;
     }
   }
+  const approve = confirm?.action === 'approveStaff' || confirm?.action === 'approve';
+  const revoke = confirm?.action === 'revokeStaff' || confirm?.action === 'revoke';
+  const staffApproval = confirm?.action === 'approveStaff';
   async function apply() {
     if (!confirm || busy) return;
     setBusy(true);
     setError('');
     try {
-      await api('auth', 'PATCH', {action: confirm.action, id: confirm.id});
+      await api('auth', 'PATCH', {
+        action: confirm.action,
+        id: confirm.id,
+        ...(staffApproval ? {name: name.trim()} : {}),
+      });
       await refresh();
-      notify(
-        confirm.action === 'approve'
-          ? 'Acceso aprobado'
-          : confirm.action === 'decline'
-            ? 'Solicitud rechazada'
-            : 'Acceso revocado',
-      );
+      notify(approve ? 'Acceso aprobado' : revoke ? 'Acceso revocado' : 'Solicitud rechazada');
+      setName('');
       setConfirm(null);
     } catch (e) {
       setError(readable(e));
@@ -415,24 +429,66 @@ export function TeamDialog({
       <div className="team-dialog">
         {confirm ? (
           <>
-            <p>
-              {confirm.action === 'approve'
-                ? 'Confirma con Ian que este es su correo. Podrá consultar y editar clientes, cotizaciones, proyectos y finanzas, y recibirá los avisos del equipo.'
-                : confirm.action === 'revoke'
-                  ? 'Esta cuenta perderá el acceso, dejará de recibir avisos y se cerrarán todas sus sesiones.'
-                  : 'Se descartará la solicitud de esta cuenta.'}
-            </p>
-            <b>{confirm.email}</b>
-            <div className="actions">
-              <button className="btn" disabled={busy} onClick={() => setConfirm(null)}>
-                Cancelar
-              </button>
-              <button className="btn primary" disabled={busy} onClick={apply}>
-                {confirm.action === 'approve'
-                  ? 'Confirmar acceso'
-                  : confirm.action === 'revoke'
+            <h3>
+              {staffApproval
+                ? 'Aprobar acceso a Fotografía'
+                : confirm.action === 'approve'
+                  ? 'Aprobar al socio'
+                  : revoke
                     ? 'Revocar acceso'
                     : 'Rechazar solicitud'}
+            </h3>
+            <b>{confirm.email}</b>
+            <p>
+              {staffApproval
+                ? 'Comprueba el correo con la persona antes de aprobar. Solo podrá ver sus encargos de Fotografía y actualizar el avance. No verá clientes, cotizaciones ni finanzas.'
+                : confirm.action === 'approve'
+                  ? 'Confirma con Ian que este es su correo. Podrá ver y editar clientes, cotizaciones, proyectos, finanzas y encargos, consultar la analítica y recibir avisos.'
+                  : confirm.action === 'revokeStaff'
+                    ? 'Se cerrarán sus sesiones y perderá el acceso a los encargos. Los asesores podrán reasignarlos.'
+                    : revoke
+                      ? 'Esta cuenta perderá el acceso, dejará de recibir avisos y se cerrarán todas sus sesiones.'
+                      : 'Se descartará esta solicitud. La persona podrá volver a solicitar acceso.'}
+            </p>
+            {staffApproval && (
+              <label>
+                Nombre en el equipo
+                <input
+                  className="staff-name"
+                  autoComplete="off"
+                  maxLength={60}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Nombre de la persona"
+                />
+              </label>
+            )}
+            <div className="actions">
+              <button
+                className="btn"
+                disabled={busy}
+                onClick={() => {
+                  setConfirm(null);
+                  setName('');
+                  setError('');
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                className="btn primary"
+                disabled={busy || (staffApproval && !name.trim())}
+                onClick={apply}
+              >
+                {busy
+                  ? 'Guardando…'
+                  : staffApproval
+                    ? 'Aprobar Fotografía'
+                    : approve
+                      ? 'Confirmar acceso de socio'
+                      : revoke
+                        ? 'Revocar acceso'
+                        : 'Rechazar solicitud'}
               </button>
             </div>
           </>
@@ -466,26 +522,9 @@ export function TeamDialog({
               <>
                 <p>
                   Comparte el enlace con Ian. Después de entrar con Google, deberá seleccionar
-                  «Solicitar acceso».
+                  «Solicitar acceso como socio».
                 </p>
-                <div className="copy">
-                  <code>{url}</code>
-                  <button
-                    className="btn"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(url);
-                        setCopied(true);
-                      } catch {
-                        setError('Selecciona el enlace y cópialo manualmente.');
-                      }
-                    }}
-                  >
-                    {copied ? <Check /> : <Copy />}
-                    {copied ? 'Copiado' : 'Copiar'}
-                  </button>
-                </div>
-                <h3>Solicitudes pendientes</h3>
+                <h3>Solicitudes de socio</h3>
                 {auth.requests?.length ? (
                   auth.requests.map((r) => (
                     <div className="request" key={r.id}>
@@ -511,26 +550,94 @@ export function TeamDialog({
                 ) : (
                   <p>No hay solicitudes pendientes.</p>
                 )}
-                <button
-                  className="text-link"
-                  disabled={busy || sending}
-                  onClick={() => {
-                    setBusy(true);
-                    refresh()
-                      .then(() => setError(''))
-                      .catch((e) => setError(readable(e)))
-                      .finally(() => setBusy(false));
-                  }}
-                >
-                  {busy ? 'Actualizando…' : 'Actualizar solicitudes'}
-                </button>
               </>
             )}
+            <section className="staff-access" aria-labelledby="staff-heading">
+              <h3 id="staff-heading">
+                <Camera size={18} aria-hidden /> Personal de Fotografía
+              </h3>
+              <p>Solo ve sus propios encargos y puede actualizar el avance.</p>
+              {auth.staff?.map((m) => (
+                <div key={m.id} className="who">
+                  <UserRoundCheck aria-hidden />
+                  <div>
+                    <strong>{m.name} · Fotografía</strong>
+                    <small>{m.email}</small>
+                  </div>
+                  <button
+                    className="text-link"
+                    disabled={sending || busy}
+                    onClick={() => setConfirm({action: 'revokeStaff', id: m.id, email: m.email})}
+                  >
+                    Revocar
+                  </button>
+                </div>
+              ))}
+              {auth.staffRequests?.map((r) => (
+                <div key={r.id} className="request">
+                  <small>Solicitud de Fotografía</small>
+                  <b>{r.email}</b>
+                  <div className="actions">
+                    <button
+                      className="btn"
+                      disabled={busy || sending}
+                      onClick={() => setConfirm({...r, action: 'declineStaff'})}
+                    >
+                      Rechazar
+                    </button>
+                    <button
+                      className="btn primary"
+                      disabled={busy || sending}
+                      onClick={() => {
+                        setName('');
+                        setConfirm({...r, action: 'approveStaff'});
+                      }}
+                    >
+                      Revisar acceso
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {!auth.staffRequests?.length && <p>Sin solicitudes de Fotografía pendientes.</p>}
+              <p>
+                Comparte este enlace. Al entrar con Google, elige «Solicitar acceso a Fotografía».
+              </p>
+              <div className="copy">
+                <code>{url}</code>
+                <button
+                  className="btn"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(url);
+                      setCopied(true);
+                    } catch {
+                      setError('Selecciona el enlace y cópialo manualmente.');
+                    }
+                  }}
+                >
+                  {copied ? <Check /> : <Copy />}
+                  {copied ? 'Copiado' : 'Copiar'}
+                </button>
+              </div>
+              <button
+                className="text-link"
+                disabled={busy || sending}
+                onClick={() => {
+                  setBusy(true);
+                  refresh()
+                    .then(() => setError(''))
+                    .catch((e) => setError(readable(e)))
+                    .finally(() => setBusy(false));
+                }}
+              >
+                {busy ? 'Actualizando…' : 'Actualizar solicitudes'}
+              </button>
+            </section>
             <section className="mail-test" aria-labelledby="mail-heading">
               <h3 id="mail-heading">Avisos por Gmail</h3>
               <p id="mail-info">
-                Las cuentas aprobadas recibirán las nuevas solicitudes de cotización. La prueba va
-                solo a tu correo.
+                Solo los asesores reciben las solicitudes de cotización. La prueba va solo a tu
+                correo.
               </p>
               <div className="mail-row">
                 <button

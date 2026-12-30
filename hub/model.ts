@@ -28,8 +28,11 @@ export type Quote = {
   version: number;
 };
 export type User = {email: string; name: string; advisor: 0 | 1};
+export type StaffUser = {role: 'staff'; id: string; name: string; email: string};
 export type Auth = {
-  user: User | null;
+  user: User | StaffUser | null;
+  staff?: Omit<StaffUser, 'role'>[];
+  staffRequests?: {id: string; email: string}[];
   clientId?: string;
   nonce?: string;
   partner?: string | null;

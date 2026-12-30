@@ -40,6 +40,14 @@ const kickoff = JSON.stringify(
   ].map((title) => ({title, done: false})),
 );
 
+const photoKickoff = JSON.stringify(
+  [
+    'Acordar fecha, lugar y entregables',
+    'Asignar el encargo en Fotografía',
+    'Revisar y entregar la selección de fotos',
+  ].map((title) => ({title, done: false})),
+);
+
 // En el lote de D1, changes() solo permite continuar si la escritura anterior afectó
 // una fila. La versión por sí sola no distingue un reintento de una actualización real.
 export function acceptedProject(db, id, version) {
@@ -47,12 +55,13 @@ export function acceptedProject(db, id, version) {
     .prepare(
       `INSERT INTO hub_projects
       (id,clientId,quoteId,title,advisor,status,tasks,createdAt)
-    SELECT ?,q.clientId,q.id,q.title,c.advisor,'planned',?,?
+    SELECT ?,q.clientId,q.id,q.title,c.advisor,'planned',
+      CASE WHEN c.service IN ('Fotografía','Photography') OR q.title IN ('Fotografía','Photography') THEN ? ELSE ? END,?
     FROM hub_quotes q JOIN hub_clients c ON q.clientId=c.id
     WHERE changes()=1 AND q.id=? AND q.version=? AND q.status='accepted'
     ON CONFLICT(quoteId) DO NOTHING`,
     )
-    .bind(crypto.randomUUID(), kickoff, new Date().toISOString(), id, version);
+    .bind(crypto.randomUUID(), photoKickoff, kickoff, new Date().toISOString(), id, version);
 }
 
 export const readProjects = `SELECT id,clientId,COALESCE(quoteId,'') AS quoteId,title,

@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import {products, features, cost, estimate, breakdownError, units} from '../hub/pricing.ts';
 
 test('Cada producto requiere tarifa y una funcionalidad válida, sin exponer horas ni tarifa en el alcance', () => {
-  assert.equal(products.length, 9);
+  assert.equal(products.length, 10);
+  const photo = features(products.findIndex((p) => p.name === 'Fotografía'));
+  assert.ok(photo.some((f) => f.name.includes('fotográfica')));
+  assert.ok(photo.every((f) => !f.name.includes('producción')));
   products.forEach((p, i) => {
     const lines = features(i);
     assert.ok(lines.length >= 3);

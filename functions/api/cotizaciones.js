@@ -19,6 +19,8 @@ const services = new Set([
   'Maintenance, fixes and upgrades',
   'Consultoría, pruebas y despliegue',
   'Consulting, testing and deployment',
+  'Fotografía',
+  'Photography',
   'Otro servicio de software',
   'Other software request',
   'Necesito orientación',

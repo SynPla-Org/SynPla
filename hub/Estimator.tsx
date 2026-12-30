@@ -63,7 +63,7 @@ export function Estimator({
           setConfirm(false);
         }}
       >
-        <Calculator size={18} /> Cotizador por funcionalidades <ChevronDown size={16} />
+        <Calculator size={18} /> Cotizador por partidas <ChevronDown size={16} />
       </button>
       {visible && (
         <div className="est-details">
@@ -73,7 +73,7 @@ export function Estimator({
           </div>
           <div className="est-tools">
             <label>
-              Tipo de producto
+              Producto o servicio
               <select
                 className="qt-field"
                 value={index}
@@ -120,11 +120,11 @@ export function Estimator({
             </label>
           </div>
           <p>
-            Las horas son ejemplos editables. En el PDF solo se muestran las funcionalidades
-            elegidas y sus precios.
+            Las horas son ejemplos editables. En el PDF solo se muestran las partidas elegidas y sus
+            precios.
           </p>
           <div className="est-grid est-labels">
-            <span>Funcionalidad</span>
+            <span>Partida</span>
             <span>Horas</span>
             <span>Precio</span>
           </div>
@@ -147,7 +147,7 @@ export function Estimator({
                   <>
                     <input
                       type="text"
-                      aria-label="Funcionalidad adicional"
+                      aria-label="Partida adicional"
                       placeholder="Descripción"
                       className="qt-field"
                       maxLength={84}
@@ -193,7 +193,7 @@ export function Estimator({
               }}
             >
               <Plus size={16} />
-              Añadir funcionalidad
+              Añadir partida
             </button>
           )}
           <div className="est-total" aria-live="polite">

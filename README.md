@@ -64,7 +64,18 @@ El [Hub](https://synpla.pages.dev/hub/) requiere una cuenta de Google autorizada
 
 El acceso usa Google Identity Services y las funciones `/api/hub/auth` y `/api/hub/data`. Configura un cliente web de Google con el origen JavaScript exacto del sitio, sin ruta. Usa solo identificación básica. Declara en Cloudflare el identificador público `HUB_GOOGLE_CLIENT_ID` y el secreto `HUB_USERS` con un arreglo JSON de dos posiciones. En la primera usa `null` para activar la solicitud de acceso, en la segunda el correo de Google del administrador. No incluyas credenciales, datos de clientes ni correos del equipo en Git. Las tablas se crean en la vinculación D1 `WA_DB` al primer uso.
 
-El socio entra con su cuenta y selecciona «Solicitar acceso». El administrador debe verificar por otro canal que el correo pertenece al socio y aprobarlo en «Accesos del equipo». Las solicitudes pendientes vencen a las 72 horas. Solo se admite un socio activo. Al revocarlo, se invalidan sus sesiones. La sesión dura hasta 12 horas. El acceso al Hub no concede permisos en Drive, Cloudflare ni GitHub.
+El socio entra con su cuenta y selecciona «Solicitar acceso como socio». El administrador debe verificar por otro canal que el correo pertenece al socio y aprobarlo en «Accesos del equipo». Las solicitudes pendientes vencen a las 72 horas. Solo se admite un socio activo. Al revocarlo, se invalidan sus sesiones. La sesión dura hasta 12 horas. El acceso al Hub no concede permisos en Drive, Cloudflare ni GitHub.
+
+### Fotografía y acceso del personal
+
+La [sección pública](https://synpla.pages.dev/#fotografia) muestra una selección de [Leonardo Romero](https://leonardoromero.pages.dev/) con su crédito y enlace al portafolio original. Las fotografías de conciertos, danza y deportes en `assets/fotografia/` (02, 16 y 21) se publican con permiso para esta presentación y conservan la autoría de Leonardo Romero. La opción de cotización en español e inglés conserva los dos asesores habituales.
+
+1. El fotógrafo abre [SYNPLA Hub](https://synpla.pages.dev/hub/), elige su cuenta de Google y pulsa **Solicitar acceso a Fotografía**. No necesita una cuenta de Cloudflare, acceso a GitHub ni una plaza de asesor.
+2. En **Accesos del equipo → Personal de Fotografía**, el administrador revisa el correo por otro medio, pulsa **Revisar acceso**, introduce el nombre y confirma con **Aprobar Fotografía**. La petición vence a las 72 horas. Después la persona entra con la misma cuenta.
+3. En [Fotografía](https://synpla.pages.dev/hub/#fotografia), los asesores crean el encargo con un título, responsable, instrucciones y fecha opcional. Solo copia la información necesaria para el trabajo. Evita incluir contactos, datos de clientes, precios o enlaces privados. Reasignar un encargo da acceso a esas instrucciones al nuevo responsable.
+4. El personal solo ve **Mis encargos** y puede marcar sus propios trabajos como pendientes, en curso o listos. Al revocar un acceso se invalidan las sesiones y se conserva el historial para los asesores. Una nueva aprobación no recupera los encargos anteriores.
+
+Las cuentas de Fotografía se guardan aparte de `HUB_USERS` y de la distribución de WhatsApp, avisos y finanzas. El servidor autoriza cada operación de `/api/hub/staff` con la sesión vigente y la versión del encargo. Las otras rutas del negocio siguen reservadas a los asesores. Una cotización aceptada inicia un proyecto interno. La asignación en Fotografía siempre es manual para evitar compartir el contenido comercial. Las visitas del personal aprobado también se excluyen de las estadísticas del portafolio.
 
 ### Avisos de cotización
 
@@ -98,7 +109,7 @@ GitHub puede retrasar una ejecución o pausar la programación tras 60 días de 
 
 ### Finanzas por proyecto
 
-[Finanzas](https://synpla.pages.dev/hub/#finanzas) utiliza la sesión privada del Hub. Las cuentas aprobadas pueden configurar acuerdos, registrar movimientos y anularlos. El servicio `/api/hub/finance` guarda los datos en D1 y conserva las revisiones de los acuerdos, la autoría y las anulaciones. Los importes quedan fuera del portafolio, los mensajes, las hojas de solicitudes y el documento sincronizado del portafolio.
+[Finanzas](https://synpla.pages.dev/hub/#finanzas) utiliza la sesión privada del Hub. Los dos asesores pueden configurar acuerdos, registrar movimientos y anularlos. El servicio `/api/hub/finance` guarda los datos en D1 y conserva las revisiones de los acuerdos, la autoría y las anulaciones. Los importes quedan fuera del portafolio, los mensajes, las hojas de solicitudes y el documento sincronizado del portafolio.
 
 En «Proyectos», abre «Finanzas» y confirma la moneda, el importe acordado y el reparto. La cotización sugiere un precio. Solo un cobro registrado aumenta la caja. La moneda queda fija mientras existan movimientos activos. PEN y USD se presentan por separado. El porcentaje de Ian completa el 100 % tras asignar las partes de Darío y SYNPLA. También puedes dejar el reparto pendiente. Editar un acuerdo recalcula el reparto completo del proyecto y respeta los pagos ya hechos.
 
@@ -110,12 +121,12 @@ El historial permite filtrar por fecha, tipo y texto, incluir anulaciones y desc
 
 ## Medición del portafolio
 
-En `/hub/#analitica` las cuentas aprobadas pueden comparar los últimos 7 o 30 días con el periodo anterior. El día actual está en curso. Cada visita pertenece a su día de inicio en Lima. No hay datos históricos de visitas anteriores a la activación. Las solicitudes del CRM sin medición sí aparecen en Clientes.
+En `/hub/#analitica` los dos asesores pueden comparar los últimos 7 o 30 días con el periodo anterior. El día actual está en curso. Cada visita pertenece a su día de inicio en Lima. No hay datos históricos de visitas anteriores a la activación. Las solicitudes del CRM sin medición sí aparecen en Clientes.
 
 - La medición empieza al aceptar en el portafolio. Se puede retirar en **Privacidad** al pie. El navegador recuerda la elección y conserva una sesión por pestaña hasta 30 minutos sin actividad medida. Una persona puede generar varias visitas.
 - `POST /api/analitica` recibe una instantánea acumulativa sin nombres, campos, URLs ni teléfonos. Solo almacena en D1 el identificador aleatorio, los tiempos del servidor y los indicadores de interacción. Los bits 1, 2 y 4 identifican inventario, tienda y automatización. La tabla `web_visits` se crea con el esquema existente. Se depuran sesiones de más de 61 días al medir o consultar. La admisión de visitas nuevas por el endpoint público se limita a 180 por minuto.
 - La apertura se mide al elegir la demo y el uso al reservar, agregar al carrito o simular un pedido. El primer clic hacia cotizar o la primera edición del formulario fija la atribución a la última demo probada. La revisión exige generar el resumen. Solo un primer guardado de la solicitud en el Hub confirma la conversión. La cabecera opcional `X-Synpla-Visit` se procesa por separado del contenido de la solicitud. Un fallo de medición no cancela el registro. Un clic en WhatsApp se cuenta aparte.
-- El informe `GET /api/hub/analitica?days=7` o `days=30` devuelve agregados a las cuentas del Hub. Las tasas se calculan por visitas medidas. Para las demos se usa el número de visitas que probaron cada una. El tráfico sin permiso, bloqueado, los fallos de red y las simulaciones ajenas pueden sesgar los resultados.
+- El informe `GET /api/hub/analitica?days=7` o `days=30` devuelve agregados a los asesores. Las tasas se calculan por visitas medidas. Para las demos se usa el número de visitas que probaron cada una. El tráfico sin permiso, bloqueado, los fallos de red y las simulaciones ajenas pueden sesgar los resultados.
 
 ### Cómo excluir las visitas del equipo
 

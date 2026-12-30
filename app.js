@@ -192,7 +192,10 @@
   let reference;
   let manualService = false;
   function suggestGoal() {
-    const selected = service.selectedOptions[0].dataset;
+    const option = service.selectedOptions[0];
+    const selected = option.dataset;
+    $('#goalTitle').hidden = option.id === 'photoService';
+    $('#photoGoalTitle').hidden = option.id !== 'photoService';
     goal.placeholder = en ? selected.exampleEn : selected.example;
   }
   function clearSuggestion() {
@@ -207,7 +210,11 @@
     suggestGoal();
   }
   service.onchange = chooseService;
-  $('#servicios .link').onclick = () => {
+  $('#photoQuote').onclick = () => {
+    $('#photoService').selected = true;
+    chooseService();
+  };
+  $('#servicios .service-head .link').onclick = () => {
     $('#other').selected = true;
     chooseService();
   };
@@ -273,6 +280,7 @@
     if (hosted) en = location.pathname.startsWith('/en/');
     translate();
     filterBy(hosted ? currentFilter() : $('[data-filter][aria-pressed="true"]'));
+    if (photoViewer.open) showPhoto(photoIndex);
     if (viewer.open && currentProject.hidden) dismiss(viewer);
     else if (viewer.open) prepareScreens(currentProject);
   }
@@ -302,6 +310,34 @@
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#toggle')) menu(false);
+  });
+  const photoViewer = $('#photoViewer');
+  const photos = all('.photo-gallery button');
+  let photoIndex = 0;
+  function showPhoto(index) {
+    photoIndex = (index + photos.length) % photos.length;
+    const photo = photos[photoIndex];
+    const image = photo.querySelector('img').cloneNode();
+    image.loading = 'eager';
+    image.alt = photo.querySelector('.photo-description').textContent;
+    $('#photoStage').replaceChildren(image);
+    const category = photo.querySelector('.photo-tag').textContent;
+    $('#photoStatus').textContent = `${photoIndex + 1} / ${photos.length} · ${category}`;
+  }
+  photos.forEach((button, i) => {
+    button.onclick = () => {
+      showPhoto(i);
+      photoViewer.showModal();
+    };
+  });
+  $('#prevPhoto').onclick = () => showPhoto(photoIndex - 1);
+  $('#nextPhoto').onclick = () => showPhoto(photoIndex + 1);
+  photoViewer.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      showPhoto(photoIndex + (event.key === 'ArrowLeft' ? -1 : 1));
+    }
   });
   const viewer = $('#screens');
   const stage = $('#screens .screen-stage');

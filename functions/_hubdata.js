@@ -33,14 +33,14 @@ export async function readJSON(request, maxBytes) {
   }
 }
 
-const uuid = (value) =>
+export const uuid = (value) =>
   typeof value === 'string' &&
   /^[a-f\d]{8}-[a-f\d]{4}-[1-8][a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(value);
-const text = (value, limit) =>
+export const text = (value, limit) =>
   typeof value === 'string' &&
   value.length <= limit &&
   !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value);
-function date(value) {
+export function date(value) {
   if (value === '') return true;
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const day = new Date(value + 'T00:00:00Z');

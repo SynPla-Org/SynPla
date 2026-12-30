@@ -23,13 +23,83 @@ import {
   afterDays,
 } from './model';
 import {useEffect, useState} from 'react';
-import {Bell, FolderKanban} from 'lucide-react';
+import {api} from './api';
+import type {PhotoData} from './Photography';
+import {Aperture, Bell, FolderKanban} from 'lucide-react';
 type SummaryProps = Data & {
+  photoRefresh: number;
   open: (id: string) => void;
   change: (i: number) => void;
   addQuote: () => void;
 };
-export function Summary({clients, quotes, projects, open, change, addQuote}: SummaryProps) {
+function PhotoOverview({refresh}: {refresh: number}) {
+  const [data, setData] = useState<PhotoData | null>();
+  useEffect(() => {
+    let current = true;
+    api<PhotoData>('staff')
+      .then((d) => {
+        if (current) setData(d);
+      })
+      .catch(() => {
+        if (current) setData(null);
+      });
+    return () => {
+      current = false;
+    };
+  }, [refresh]);
+  const open = data?.assignments.filter((a) => a.status !== 'done') ?? [];
+  const next = open.find((a) => a.due);
+  const unassigned =
+    data && open.filter((a) => !data.members.some((m) => m.id === a.staffId)).length;
+  const members = data?.members.length ?? 0;
+  return (
+    <a href="#fotografia" className="photo-overview">
+      <span className="po-camera">
+        <Aperture aria-hidden />
+      </span>
+      <span className="po-heading">
+        <b>Fotografía</b>
+        <small>
+          {data === undefined
+            ? 'Cargando encargos…'
+            : data === null
+              ? 'No se pudo actualizar el resumen'
+              : unassigned
+                ? unassigned + ' por reasignar'
+                : !members
+                  ? 'Incorpora al equipo de fotografía'
+                  : members + ' ' + (members === 1 ? 'integrante' : 'integrantes')}
+        </small>
+      </span>
+      {data && (
+        <span className="po-stats">
+          <strong>
+            {open.length} {open.length === 1 ? 'encargo abierto' : 'encargos abiertos'}
+          </strong>
+          <small>
+            {next
+              ? 'Próxima entrega · ' + day(next.due)
+              : open.length
+                ? 'Sin fechas de entrega'
+                : 'Sin entregas pendientes'}
+          </small>
+        </span>
+      )}
+      <span className="po-action">
+        <span>Ver encargos</span> <ArrowRight size={17} aria-hidden />
+      </span>
+    </a>
+  );
+}
+export function Summary({
+  clients,
+  quotes,
+  projects,
+  open,
+  change,
+  addQuote,
+  photoRefresh,
+}: SummaryProps) {
   const [expanded, expand] = useState(false);
   useEffect(() => {
     if (location.hash === '#seguimientos')
@@ -132,6 +202,7 @@ export function Summary({clients, quotes, projects, open, change, addQuote}: Sum
           </small>
         </button>
       </div>
+      <PhotoOverview refresh={photoRefresh} />
       <section className="overview">
         <div className="surface" id="seguimientos">
           <div className="panel-heading">

@@ -74,6 +74,26 @@ const auth = [
   id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, subject TEXT NOT NULL UNIQUE,
   expires INTEGER NOT NULL
 )`,
+  // Fotografía: una baja retira el identificador para siempre. Los encargos
+  // antiguos conservan su referencia sin pasar a una futura alta del mismo correo.
+  `CREATE TABLE IF NOT EXISTS hub_staff (
+  id TEXT PRIMARY KEY NOT NULL, email TEXT UNIQUE, subject TEXT UNIQUE, name TEXT NOT NULL,
+  revoked INTEGER NOT NULL DEFAULT 0 CHECK(revoked IN (0,1)),
+  CHECK(revoked=1 OR (email IS NOT NULL AND subject IS NOT NULL))
+)`,
+  `CREATE TABLE IF NOT EXISTS hub_photo_assignments (
+  id TEXT PRIMARY KEY, staffId TEXT NOT NULL REFERENCES hub_staff(id), title TEXT NOT NULL,
+  brief TEXT NOT NULL, due TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('pending','active','done')),
+  version INTEGER NOT NULL DEFAULT 1
+)`,
+  `CREATE INDEX IF NOT EXISTS hub_photo_by_staff ON hub_photo_assignments(staffId,due)`,
+  `CREATE TABLE IF NOT EXISTS hub_staff_sessions (
+  hash TEXT PRIMARY KEY, staffId TEXT NOT NULL REFERENCES hub_staff(id), expires INTEGER NOT NULL
+)`,
+  `CREATE TABLE IF NOT EXISTS hub_staff_requests (
+  id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, subject TEXT NOT NULL UNIQUE,
+  expires INTEGER NOT NULL
+)`,
   `CREATE TABLE IF NOT EXISTS hub_limits (
   bucket TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires INTEGER NOT NULL
 )`,

@@ -1,6 +1,6 @@
 import type {Quote} from './model';
 type Module = [string, number];
-export const products: {name: string; modules: Module[]}[] = [
+export const products: {name: string; modules: Module[]; delivery?: Module}[] = [
   {
     name: 'Sistema de gestión ERP',
     modules: [
@@ -94,16 +94,27 @@ export const products: {name: string; modules: Module[]}[] = [
       ['Actualización de dependencias', 6],
     ],
   },
+  {
+    name: 'Fotografía',
+    modules: [
+      ['Planificación de la sesión', 1],
+      ['Sesión o cobertura fotográfica', 2],
+      ['Selección y edición de fotos', 3],
+      ['Retoque adicional', 1],
+    ],
+    delivery: ['Preparación y entrega de archivos', 1],
+  },
 ];
 export type Feature = {name: string; hours: string; selected: boolean; custom?: boolean};
 export function features(index: number): Feature[] {
-  return [...products[index].modules, ['Pruebas y puesta en producción', 8] as Module].map(
-    ([name, hours], i) => ({
-      name,
-      hours: String(hours),
-      selected: i < 3 || i === products[index].modules.length,
-    }),
-  );
+  return [
+    ...products[index].modules,
+    products[index].delivery ?? (['Pruebas y puesta en producción', 8] as Module),
+  ].map(([name, hours], i) => ({
+    name,
+    hours: String(hours),
+    selected: i < 3 || i === products[index].modules.length,
+  }));
 }
 export function units(input: string) {
   if (!/^\d{1,7}(?:[.,]\d{1,2})?$/.test(input)) return 0;

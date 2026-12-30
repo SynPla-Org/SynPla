@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {exportJWK, generateKeyPair, SignJWT} from 'jose';
 import {onRequest} from '../functions/api/hub/auth.js';
-import {requireHubUser} from '../functions/_hubauth.js';
+import {requireHubUser, requireStaffUser} from '../functions/_hubauth.js';
+import {onRequest as data} from '../functions/api/hub/data.js';
+import {onRequest as finance} from '../functions/api/hub/finance.js';
+import {onRequest as analytics} from '../functions/api/hub/analitica.js';
+import {onRequest as github} from '../functions/api/hub/github.js';
+import {onRequest as mail} from '../functions/api/hub/mail.js';
 
 const origin = 'https://synpla.pages.dev';
 const clientId = '123-hub.apps.googleusercontent.com';
@@ -86,8 +91,8 @@ function fixture(t, allow = [null, owner]) {
         .setProtectedHeader({alg: 'RS256', kid: 'local-test'})
         .sign(key);
     };
-    const login = (credential, requestAccess = false) =>
-      call('POST', cookie, {credential, requestAccess});
+    const login = (credential, requestAccess = false, staff) =>
+      call('POST', cookie, {credential, requestAccess, staff});
     return {token, login, cookie};
   };
   const session = async (email = owner) => {
@@ -96,10 +101,10 @@ function fixture(t, allow = [null, owner]) {
     assert.equal(res.status, 200);
     return getCookie(res, 'hub');
   };
-  const access = async (email) => {
+  const access = async (email, staff = false) => {
     const user = await browser();
     const credential = await user.token(email);
-    const req = await user.login(credential, true);
+    const req = await user.login(credential, true, staff);
     assert.equal(req.status, 202);
     assert.doesNotMatch(req.headers.get('Set-Cookie'), /__Host-synpla-team=/);
     assert.deepEqual(await req.json(), {pending: true});
@@ -108,7 +113,8 @@ function fixture(t, allow = [null, owner]) {
         .count,
       0,
     );
-    return db.prepare('SELECT id FROM hub_requests WHERE email=?').get(email).id;
+    const table = staff ? 'hub_staff_requests' : 'hub_requests';
+    return db.prepare('SELECT id FROM ' + table + ' WHERE email=?').get(email).id;
   };
   return {env, db, call, ctx, browser, session, access};
 }
@@ -151,7 +157,13 @@ test('Vincula el correo a Google, guarda solo el hash y revoca al cerrar sesión
   const response = await login.login(credential);
   assert.equal(response.status, 200);
   const user = {name: 'Darío', advisor: 1, email: owner};
-  assert.deepEqual(await response.json(), {user, partner: null, requests: []});
+  assert.deepEqual(await response.json(), {
+    user,
+    partner: null,
+    requests: [],
+    staff: [],
+    staffRequests: [],
+  });
   const cookie = getCookie(response, 'hub');
   assert.match(response.headers.get('Set-Cookie'), /Max-Age=43200/);
   assert.notEqual(db.prepare('SELECT hash FROM hub_sessions').get().hash, cookie.split('=')[1]);
@@ -163,6 +175,8 @@ test('Vincula el correo a Google, guarda solo el hash y revoca al cerrar sesión
     nonce: '',
     partner: null,
     requests: [],
+    staff: [],
+    staffRequests: [],
   });
   env.HUB_USERS = JSON.stringify([null, 'changed@example.org']);
   assert.equal(await requireHubUser(ctx('GET', cookie)), null);
@@ -215,6 +229,7 @@ test('Solicitar acceso es voluntario y solo el propietario puede aprobar o revoc
   assert.deepEqual(await notInvited.json(), {
     error: 'not_invited',
     requestable: true,
+    staffOnly: false,
     email: guest,
   });
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_requests').get().n, 0);
@@ -303,6 +318,163 @@ test('Con los dos correos preconfigurados solo se admiten los dos sujetos vincul
   assert.deepEqual(await (await other.login(await other.token('other@example.org'), true)).json(), {
     error: 'forbidden',
   });
+});
+
+const photo = 'photo@example.org';
+
+test('Con el socio activo, Fotografía requiere petición expresa y aprobación del administrador', async (t) => {
+  const {browser, call, db, session, ctx, access} = fixture(t);
+  const admin = await session();
+  const partnerId = await access(guest);
+  assert.equal((await call('PATCH', admin, {action: 'approve', id: partnerId})).status, 200);
+  const partner = await session(guest);
+  const b = await browser();
+  const credential = await b.token(photo);
+  assert.deepEqual(await (await b.login(credential)).json(), {
+    error: 'not_invited',
+    email: photo,
+    requestable: true,
+    staffOnly: true,
+  });
+  assert.equal((await b.login(credential, true)).status, 403);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_staff_requests').get().n, 0);
+  const pending = await b.login(credential, true, true);
+  assert.equal(pending.status, 202);
+  assert.deepEqual(await pending.json(), {pending: true});
+  assert.equal((await b.login(credential, true, true)).status, 403);
+  const next = await browser();
+  const jwt = await next.token(photo);
+  assert.deepEqual(await (await next.login(jwt)).json(), {error: 'pending', email: photo});
+  const profile = async () => (await call('GET', admin)).json();
+  const before = await profile();
+  assert.equal(before.partner, guest);
+  assert.deepEqual(before.requests, []);
+  const [{id}] = before.staffRequests;
+  assert.deepEqual(before.staffRequests, [{id, email: photo}]);
+  const change = {action: 'approveStaff', id, name: '  Artista  '};
+  for (const cookie of ['', partner, b.cookie])
+    assert.equal((await call('PATCH', cookie, change)).status, 403);
+  for (const name of [null, '', '   ', 'a'.repeat(61), 'a\nb'])
+    assert.equal((await call('PATCH', admin, {...change, name})).status, 400);
+  const approvals = await Promise.all([call('PATCH', admin, change), call('PATCH', admin, change)]);
+  assert.deepEqual(approvals.map((r) => r.status).sort(), [200, 409]);
+  const after = await profile();
+  const [{id: staffId}] = after.staff;
+  assert.deepEqual(after.staffRequests, []);
+  assert.deepEqual(after.staff, [{id: staffId, email: photo, name: 'Artista'}]);
+  assert.notEqual(staffId, id);
+  const signed = await Promise.all([next.login(jwt), next.login(jwt)]);
+  assert.deepEqual(signed.map((r) => r.status).sort(), [200, 403]);
+  const res = signed.find((r) => r.ok);
+  const cookie = getCookie(res, 'hub');
+  const user = {id: staffId, role: 'staff', name: 'Artista', email: photo};
+  assert.deepEqual(await res.json(), {user});
+  assert.match(res.headers.get('Set-Cookie'), /__Host-synpla-team=1/);
+  assert.deepEqual(await requireStaffUser(ctx('GET', cookie)), user);
+  assert.equal(await requireHubUser(ctx('GET', cookie)), null);
+  assert.equal(await requireStaffUser(ctx('GET', partner)), null);
+  const me = await call('GET', cookie);
+  assert.deepEqual(await me.json(), {user, clientId, nonce: ''});
+  assert.match(me.headers.get('Set-Cookie'), /__Host-synpla-team=1/);
+  assert.notEqual(
+    db.prepare('SELECT hash FROM hub_staff_sessions').get().hash,
+    cookie.split('=')[1],
+  );
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_accounts').get().n, 2);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_sessions').get().n, 2);
+  for (const handler of [data, finance, analytics, github, mail]) {
+    const response = await handler(ctx(handler === mail ? 'POST' : 'GET', cookie));
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), {error: 'unauthorized'});
+  }
+  for (const action of [
+    'revokeStaff',
+    'approveStaff',
+    'declineStaff',
+    'revoke',
+    'approve',
+    'decline',
+  ])
+    assert.equal((await call('PATCH', cookie, {action, id: staffId})).status, 403);
+  assert.equal((await call('DELETE', cookie)).status, 200);
+  assert.equal(await requireStaffUser(ctx('GET', cookie)), null);
+  assert.equal((await requireHubUser(ctx('GET', partner))).advisor, 0);
+});
+
+test('Fotografía no hereda sesiones ni encargos tras una baja y una nueva aprobación', async (t) => {
+  const {access, session, db, call, ctx, browser} = fixture(t, [guest, owner]);
+  const b = await browser();
+  assert.equal((await (await b.login(await b.token(photo))).json()).staffOnly, true);
+  const admin = await session();
+  async function register() {
+    const id = await access(photo, true);
+    assert.equal(
+      (await call('PATCH', admin, {action: 'approveStaff', id, name: 'Artista'})).status,
+      200,
+    );
+    const sessionCookie = await session(photo);
+    return {sessionCookie, member: await requireStaffUser(ctx('GET', sessionCookie))};
+  }
+  const {member, sessionCookie} = await register();
+  const another = await session(photo);
+  db.prepare(
+    "INSERT INTO hub_photo_assignments(id,staffId,title,brief,due,status) VALUES ('1',?,'Sesión','','','pending')",
+  ).run(member.id);
+  const changed = await browser();
+  assert.equal((await changed.login(await changed.token(photo, {sub: 'replacement'}))).status, 403);
+  assert.equal(
+    (await changed.login(await changed.token(guest, {sub: 'test-' + photo}))).status,
+    403,
+  );
+  const revoke = {action: 'revokeStaff', id: member.id};
+  assert.equal((await call('PATCH', await session(guest), revoke)).status, 403);
+  assert.equal((await call('PATCH', admin, revoke)).status, 200);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_staff_sessions').get().n, 0);
+  const replacement = await register();
+  assert.notEqual(replacement.member.id, member.id);
+  assert.equal(db.prepare('SELECT staffId FROM hub_photo_assignments').get().staffId, member.id);
+  for (const old of [sessionCookie, another]) {
+    assert.equal(await requireStaffUser(ctx('GET', old)), null);
+    assert.equal(await requireHubUser(ctx('GET', old)), null);
+  }
+  db.exec('UPDATE hub_staff_sessions SET expires=1');
+  assert.equal(await requireStaffUser(ctx('GET', replacement.sessionCookie)), null);
+});
+
+test('Las solicitudes de Fotografía caducan, se pueden rechazar y nunca se aprueban como socio', async (t) => {
+  const {session, access, call, db} = fixture(t);
+  const admin = await session();
+  const request = (action, id) => call('PATCH', admin, {action, id, name: 'Artista'});
+  const id = await access(photo, true);
+  assert.equal((await request('approve', id)).status, 409);
+  assert.equal((await request('declineStaff', id)).status, 200);
+  assert.equal((await request('approveStaff', id)).status, 409);
+  const stale = await access(photo, true);
+  db.exec('UPDATE hub_staff_requests SET expires=1');
+  assert.equal((await request('approveStaff', stale)).status, 409);
+  const staffId = await access(photo, true);
+  assert.equal((await request('approveStaff', staffId)).status, 200);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_accounts').get().n, 1);
+});
+
+test('Aprobar al socio conserva las otras peticiones de Fotografía', async (t) => {
+  const {session, access, call, browser, db} = fixture(t);
+  const admin = await session();
+  const id = await access(guest);
+  const staffId = await access(photo, true);
+  assert.equal(
+    (await call('PATCH', admin, {action: 'approveStaff', id, name: 'Artista'})).status,
+    409,
+  );
+  const b = await browser();
+  assert.equal((await b.login(await b.token(photo), true)).status, 403);
+  assert.equal((await call('PATCH', admin, {action: 'approve', id})).status, 200);
+  assert.equal(
+    (await call('PATCH', admin, {action: 'approveStaff', id: staffId, name: 'Artista'})).status,
+    200,
+  );
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_staff').get().n, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hub_accounts').get().n, 2);
 });
 
 test('Dos inicios simultáneos no reutilizan el desafío y dos aprobaciones no crean un tercer usuario', async (t) => {
