@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
+const {createHash} = require('node:crypto');
 const {english} = require('./scripts/english.cjs');
 const root = __dirname;
 const out = path.join(root, 'dist', 'site');
@@ -41,8 +42,20 @@ for (const name of files) {
   if (!info.isFile() || !info.size) throw Error('Archivo inválido ' + name);
   if (name.endsWith('.js')) execFileSync(process.execPath, ['--check', file], {stdio: 'inherit'});
 }
+// Cada cambio de estilos o JavaScript usa una URL nueva en ambos idiomas.
+// Conservamos los archivos originales para los visitantes con el HTML anterior.
+const versioned = new Map();
+let publicHtml = html;
+for (const name of files.filter((file) => /\.(css|js)$/.test(file))) {
+  const bytes = fs.readFileSync(path.join(root, name));
+  const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+  const ext = path.extname(name);
+  const target = name.slice(0, -ext.length) + '-' + hash + ext;
+  versioned.set(target, bytes);
+  publicHtml = publicHtml.replaceAll('="' + name + '"', '="' + target + '"');
+}
 // La versión en inglés se valida antes de tocar la compilación anterior.
-const englishHtml = english(html);
+const englishHtml = english(publicHtml);
 // Preparar el Hub en memoria antes de reemplazar la última compilación.
 const hubOut = path.join(out, 'hub');
 const {outputFiles} = require('esbuild').buildSync({
@@ -79,6 +92,8 @@ for (const name of files) {
   fs.mkdirSync(path.dirname(path.join(out, name)), {recursive: true});
   fs.copyFileSync(path.join(root, name), path.join(out, name));
 }
+for (const [name, bytes] of versioned) fs.writeFileSync(path.join(out, name), bytes);
+fs.writeFileSync(path.join(out, 'index.html'), publicHtml);
 fs.mkdirSync(hubOut, {recursive: true});
 for (const file of outputFiles) fs.writeFileSync(file.path, file.contents);
 fs.writeFileSync(path.join(hubOut, 'index.html'), hubHtml);
