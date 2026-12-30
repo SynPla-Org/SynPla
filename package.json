@@ -5,6 +5,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "node build.cjs && npx --yes wrangler@4.177.0 pages dev dist/site --d1 WA_DB",
     "build": "node build.cjs",
     "check": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",

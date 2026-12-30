@@ -12,6 +12,12 @@ Usa Node 24, la versión fijada en `.nvmrc` (`nvm use`). Instala las dependencia
 
 Las cabeceras de seguridad se definen en `_headers`. Cloudflare combina los valores cuando una ruta coincide con varias reglas, así que cada cabecera se declara en una sola regla. El portafolio no admite estilos ni scripts en línea: usa `style.css` y archivos `.js`. Si agregas un recurso externo, amplía la `Content-Security-Policy` correspondiente.
 
+## Desarrollo local
+
+Ejecuta `npm run dev` y abre http://localhost:8788. El comando compila `dist/site` y lo sirve con Wrangler 4.177.0, la misma versión que usa la publicación, junto con las funciones de `functions/` y una base D1 local para `WA_DB`. La base local se guarda en `.wrangler/`, que Git ignora, y las tablas se crean solas. La compilación no vigila los archivos: tras cada cambio, detén el servidor con Ctrl+C y vuelve a ejecutar `npm run dev`.
+
+Para probar WhatsApp, el registro de solicitudes o el Hub, crea en la raíz un archivo `.dev.vars` con los secretos de prueba en formato `NOMBRE=valor`, por ejemplo `WA_NUMBERS=51900000001,51900000002`. Git también lo ignora. Usa solo valores ficticios. El acceso al Hub requiere un cliente de Google que admita el origen `http://localhost:8788`. Para revisar solo el portafolio estático basta con abrir `index.html` en el navegador.
+
 ## Formato
 
 El código se formatea con Prettier (`.prettierrc.json`). Antes de abrir un cambio, ejecuta `npm run format`. El flujo de publicación falla si `npm run format:check` encuentra diferencias. Los HTML quedan fuera porque su espaciado afecta a los textos bilingües y a las comprobaciones de build.cjs. `.gitattributes` fija los finales de línea en LF para que Windows y macOS produzcan el mismo resultado.
