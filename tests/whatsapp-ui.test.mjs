@@ -35,11 +35,18 @@ function preview() {
   });
   const quoteStatus = {};
   const callbackStatus = {dataset: {}};
+  const briefDraft = {hidden: false};
+  const callback = new EventTarget();
+  const share = new EventTarget();
+  const send = new EventTarget();
   const elements = {
     brief,
+    briefDraft,
+    share,
+    send,
     quoteStatus,
     chatStatus: {},
-    callback: new EventTarget(),
+    callback,
     callbackForm,
     callbackStatus,
   };
@@ -86,6 +93,10 @@ function preview() {
   }
   return {
     brief,
+    briefDraft,
+    callback,
+    share,
+    send,
     quote,
     direct,
     quoteStatus,
@@ -133,12 +144,14 @@ test('El cierre nativo cancela sin error y permite volver a abrir la cotización
 });
 
 test('Un fallo de red con la vista abierta sí muestra el error', async () => {
-  const {quote, quoteStatus, requests} = preview();
+  const {quote, quoteStatus, requests, review, briefDraft} = preview();
+  review('es');
   quote.dispatchEvent(new Event('click'));
   requests[0].reject(new Error('offline'));
   await setImmediate();
   assert.match(quoteStatus.textContent, /No se pudo abrir WhatsApp/);
   assert.equal(quote.disabled, false);
+  assert.equal(briefDraft.hidden, false);
 });
 
 test('Cerrar la cotización no cancela el contacto directo', async () => {
@@ -158,23 +171,56 @@ function confirm(request) {
   request.resolve({status: 200, json: async () => ({ok: true, id})});
 }
 
+test('La vista previa por sí sola no envía nada ni deja de ser un borrador', () => {
+  const {briefDraft, review, requests, links} = preview();
+  review('es');
+  review('en');
+  assert.equal(briefDraft.hidden, false);
+  assert.equal(requests.length, 0);
+  assert.equal(links.length, 0);
+});
+
+test('Tras abrir un canal externo ya no asegura que la solicitud esté sin enviar', async () => {
+  const {review, quote, requests, briefDraft, callbackStatus, share, send} = preview();
+  review('es');
+  quote.dispatchEvent(new Event('click'));
+  requests[0].resolve(response);
+  await setImmediate();
+  assert.equal(briefDraft.hidden, true);
+  assert.equal(callbackStatus.textContent, '');
+  review('en', 'otro');
+  assert.equal(briefDraft.hidden, false);
+  share.dispatchEvent(new Event('click'));
+  assert.equal(briefDraft.hidden, true);
+  review('es', 'tercero');
+  send.dispatchEvent(new Event('click'));
+  assert.equal(briefDraft.hidden, true);
+  review('en');
+  assert.equal(briefDraft.hidden, true);
+});
+
 test('Traducir una cotización confirmada conserva el acuse sin enviar otra solicitud', async () => {
-  const {review, submit, requests, callbackForm, callbackStatus} = preview();
+  const {review, submit, requests, callbackForm, callbackStatus, briefDraft, callback} = preview();
   review('es');
   submit();
   confirm(requests[0]);
   await setImmediate();
   assert.match(callbackStatus.textContent, /Solicitud registrada/);
+  assert.equal(briefDraft.hidden, true);
+  assert.equal(callback.hidden, true);
   review('en');
   assert.equal(callbackForm.hidden, true);
   assert.match(callbackStatus.textContent, /Request received/);
   submit();
   assert.equal(requests.length, 1);
   review('en', 'otro');
+  assert.equal(briefDraft.hidden, false);
+  assert.equal(callback.hidden, false);
   assert.equal(callbackForm.hidden, false);
   assert.equal(callbackForm.elements.consentimiento.checked, false);
   assert.equal(callbackStatus.textContent, '');
   review('en');
+  assert.equal(briefDraft.hidden, true);
   submit();
   assert.equal(requests.length, 1);
   assert.match(callbackStatus.textContent, /Request received/);
@@ -199,12 +245,14 @@ test('Traducir durante el envío conserva la respuesta solo para la misma cotiza
 });
 
 test('Tras perder el acuse reutiliza el envío original aunque cambie el idioma', async () => {
-  const {review, submit, requests, callbackStatus} = preview();
+  const {review, submit, requests, callbackStatus, briefDraft} = preview();
   review('es');
   submit();
   requests[0].reject(new Error('offline'));
   await setImmediate();
+  assert.equal(briefDraft.hidden, true);
   review('en');
+  assert.equal(briefDraft.hidden, true);
   assert.match(callbackStatus.textContent, /We couldn’t confirm/);
   submit('+51900000003');
   confirm(requests[1]);
@@ -244,21 +292,24 @@ test('Un teléfono, web o proyecto diferente genera una solicitud nueva', async 
 test('La copia local enlaza al idioma inicial y al elegido tras cambiarlo', () => {
   const note = {dataset: {}};
   const link = {dataset: {}};
+  const draft = {dataset: {}};
   const document = Object.assign(new EventTarget(), {
     documentElement: {lang: 'en'},
     querySelectorAll: () => [],
     querySelector: (selector) => (selector === '#contacto .note' ? note : {}),
-    getElementById: (id) => (id === 'orgContact' ? link : null),
+    getElementById: (id) => ({orgContact: link, briefDraft: draft})[id],
   });
   runInNewContext(script, {document, location: {protocol: 'file:'}});
   assert.equal(link.href, 'https://synpla.pages.dev/en/#contacto');
   assert.equal(link.textContent, 'Contact us online ↗');
   assert.match(note.textContent, /You can copy/);
+  assert.match(draft.textContent, /local copy/);
   document.documentElement.lang = 'es';
   document.dispatchEvent(new Event('languagechange'));
   assert.equal(link.href, 'https://synpla.pages.dev/#contacto');
   assert.equal(link.textContent, 'Contactar en línea ↗');
   assert.match(note.textContent, /Puedes copiar/);
+  assert.match(draft.textContent, /copia local/);
   document.documentElement.lang = 'en';
   document.dispatchEvent(new Event('languagechange'));
   assert.equal(link.href, 'https://synpla.pages.dev/en/#contacto');

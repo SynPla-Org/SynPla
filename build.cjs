@@ -13,6 +13,7 @@ const files = [
   'app.js',
   'whatsapp.js',
   'sculpture.js',
+  'demos.js',
   'assets/logo.svg',
   'assets/logo-navy.svg',
   'assets/favicon.svg',

@@ -1,6 +1,7 @@
 (() => {
   const buttons = [...document.querySelectorAll('[data-whatsapp]')];
   const en = () => document.documentElement.lang === 'en';
+  const draft = document.getElementById('briefDraft');
   // Las copias locales tienen el generador de resúmenes, pero no el servicio de turnos.
   if (location.protocol === 'file:') {
     document.querySelector('.advisor-note').hidden = true;
@@ -11,10 +12,15 @@
     const link = document.getElementById('orgContact');
     link.dataset.es = 'Contactar en línea ↗';
     link.dataset.en = 'Contact us online ↗';
+    draft.dataset.es =
+      'Esta copia local no envía solicitudes. Puedes copiar o descargar el mensaje.';
+    draft.dataset.en =
+      'This local copy can’t submit requests. You can copy or download the message.';
     function updateContact() {
       const lang = en() ? 'en' : 'es';
       note.textContent = note.dataset[lang];
       link.textContent = link.dataset[lang];
+      draft.textContent = draft.dataset[lang];
       link.href = en()
         ? 'https://synpla.pages.dev/en/#contacto'
         : 'https://synpla.pages.dev/#contacto';
@@ -32,8 +38,16 @@
   const result = document.getElementById('callbackStatus');
   // Mantener los identificadores solo en esta página, sin escribir datos personales en almacenamiento local.
   const requests = new Map();
+  const attempted = new Set();
   let review;
   let busy = false;
+  // Un canal externo o una respuesta perdida dejan el envío sin verificar.
+  function hideDraft() {
+    if (review) attempted.add(review.key);
+    draft.hidden = true;
+  }
+  document.getElementById('share').addEventListener('click', hideDraft);
+  document.getElementById('send').addEventListener('click', hideDraft);
   function lock(active) {
     busy = !!active;
     for (const b of [...buttons, submit, phone, consent]) b.disabled = busy;
@@ -59,6 +73,7 @@
   }
   function confirmed() {
     form.hidden = true;
+    callback.hidden = true;
     notice(
       'success',
       'Solicitud registrada. Te contactaremos por WhatsApp.',
@@ -77,10 +92,12 @@
       return;
     }
     review = {key, data};
+    draft.hidden = attempted.has(key);
     form.reset();
     consent.checked = false;
     phone.setCustomValidity('');
     form.hidden = false;
+    callback.hidden = false;
     callback.open = false;
     notice('');
   });
@@ -104,6 +121,7 @@
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 35000);
     lock(submit);
+    hideDraft();
     notice('sending', 'Registrando tu solicitud…', 'Submitting your request…');
     try {
       // El servidor exige los mismos datos para el mismo id, aun si se tradujo la vista.
@@ -191,6 +209,7 @@
         const destination = new URL('https://wa.me/' + phone);
         destination.searchParams.set('text', message);
         status.textContent = '';
+        if (withQuote) hideDraft();
         window.location.assign(destination.href);
       } catch {
         if (cancelled()) return;

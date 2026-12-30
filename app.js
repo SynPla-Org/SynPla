@@ -151,14 +151,21 @@
     const selected = service.selectedOptions[0].dataset;
     goal.placeholder = en ? selected.exampleEn : selected.example;
   }
-  service.onchange = () => {
+  function clearSuggestion() {
+    if (!suggestedGoal) return;
+    suggestedGoal = null;
+    goal.value = '';
+    updateLimit();
+  }
+  function chooseService() {
     manualService = true;
+    clearSuggestion();
     suggestGoal();
-  };
+  }
+  service.onchange = chooseService;
   $('#servicios .link').onclick = () => {
     $('#other').selected = true;
-    manualService = true;
-    suggestGoal();
+    chooseService();
   };
   const referenceLine = () =>
     reference
@@ -179,7 +186,11 @@
     $('#goalHint span').textContent = error;
     $('#remaining').textContent = length + ' / ' + limit;
   }
-  goal.oninput = updateLimit;
+  let suggestedGoal = null;
+  goal.oninput = () => {
+    suggestedGoal = null;
+    updateLimit();
+  };
   function showReference(card) {
     suggestGoal();
     reference = card;
@@ -209,6 +220,8 @@
       el.textContent = el.dataset[en ? 'en' : 'es'];
     });
     service.selectedIndex = index;
+    if (suggestedGoal && goal.value !== suggestedGoal.textContent)
+      goal.value = suggestedGoal.textContent;
     showReference(reference);
     document.dispatchEvent(new Event('languagechange'));
   }
@@ -335,12 +348,16 @@
   $('#screens a[href="#cotizar"]').onclick = (event) => {
     event.preventDefault();
     if (viewer.classList.contains('closing')) return;
+    clearSuggestion();
     if (!manualService)
       service.selectedIndex = {system: 0, store: 1, web: 2, mobile: 2}[
         currentProject.dataset.category
       ];
     showReference(currentProject);
-    viewer.addEventListener(
+    goToQuote(viewer);
+  };
+  function goToQuote(dialog) {
+    dialog.addEventListener(
       'close',
       () => {
         if (location.hash !== '#cotizar') location.hash = 'cotizar';
@@ -349,7 +366,37 @@
       },
       {once: true},
     );
-    dismiss(viewer);
+    dismiss(dialog);
+  }
+  $('#applyDemo').onclick = (event) => {
+    event.preventDefault();
+    const lab = $('#lab');
+    if (lab.classList.contains('closing')) return;
+    const panel = $('#lab [data-panel]:not([hidden])');
+    const index = Number(panel.dataset.service);
+    const drafted = goal.value.trim() && !suggestedGoal;
+    if (!manualService && !drafted) service.selectedIndex = index;
+    if (!drafted && service.selectedIndex === index) {
+      suggestedGoal = document.getElementById(
+        'goal-' + (panel.dataset.goal || panel.dataset.panel),
+      );
+      goal.value = suggestedGoal.textContent;
+      showReference(null);
+    }
+    goToQuote(lab);
+  };
+  $('#editRequest').onclick = () => {
+    const brief = $('#brief');
+    if (brief.classList.contains('closing')) return;
+    brief.addEventListener(
+      'close',
+      () => {
+        goal.focus({preventScroll: true});
+        goal.scrollIntoView({block: 'center'});
+      },
+      {once: true},
+    );
+    dismiss(brief);
   };
   restoreView();
   all('dialog').forEach((d) => {
@@ -379,7 +426,7 @@
       nombre,
       service.selectedIndex,
       presupuesto,
-      objetivo,
+      suggestedGoal ? ['demo', suggestedGoal.id] : objetivo,
       reference?.dataset.project,
     ]);
     const objetivoCompleto = [referenceLine(), objetivo].filter(Boolean).join('\n\n');
