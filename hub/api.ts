@@ -21,7 +21,14 @@ export class ApiError extends Error {
   }
 }
 export async function api<T>(
-  path: 'auth' | 'data' | 'mail' | 'finance' | 'github' | `github?repo=${string}`,
+  path:
+    | 'auth'
+    | 'data'
+    | 'mail'
+    | 'finance'
+    | 'github'
+    | `github?repo=${string}`
+    | `analitica?days=${7 | 30}`,
   method = 'GET',
   body?: object,
 ): Promise<T> {

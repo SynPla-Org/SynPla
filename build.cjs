@@ -12,6 +12,7 @@ const files = [
   'config.js',
   'app.js',
   'whatsapp.js',
+  'analitica.js',
   'sculpture.js',
   'demos.js',
   'assets/logo.svg',
@@ -117,7 +118,7 @@ fs.writeFileSync(
   path.join(out, '_routes.json'),
   JSON.stringify({
     version: 1,
-    include: ['/api/whatsapp', '/api/cotizaciones', '/api/hub/*'],
+    include: ['/api/analitica', '/api/whatsapp', '/api/cotizaciones', '/api/hub/*'],
     exclude: [],
   }),
 );

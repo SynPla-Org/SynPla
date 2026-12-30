@@ -7,6 +7,50 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const ease = 'cubic-bezier(.22,.8,.24,1)';
 
+  // Entradas de una sola vez. El contenido siempre es visible sin JS.
+  if ('IntersectionObserver' in window && !calm.matches && Element.prototype.animate) {
+    const running = new Set();
+    const intro = new IntersectionObserver(
+      (entries) => {
+        let order = 0;
+        for (const {target, isIntersecting} of entries) {
+          if (!isIntersecting) continue;
+          intro.unobserve(target);
+          if (calm.matches || target.matches(':focus-within, :active')) continue;
+          const transition = target.animate(
+            [
+              {opacity: 0.55, translate: '0 13px'},
+              {opacity: 1, translate: '0 0'},
+            ],
+            {duration: 570, delay: Math.min(order++, 4) * 75, easing: ease, fill: 'backwards'},
+          );
+          running.add(transition);
+          transition.onfinish = transition.oncancel = () => running.delete(transition);
+        }
+      },
+      {threshold: 0.08},
+    );
+    for (const node of all(
+      '.hero h1 em, .hero-links, .try-strip button svg, .gallery .cover, #servicios h2, #equipo h2, #contacto h2',
+    )) {
+      intro.observe(node);
+    }
+    const stop = () => {
+      for (const transition of running) transition.cancel();
+    };
+    calm.addEventListener('change', () => {
+      if (calm.matches) {
+        intro.disconnect();
+        stop();
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+    });
+    document.addEventListener('focusin', stop, {capture: true});
+    document.addEventListener('pointerdown', stop, {capture: true, passive: true});
+  }
+
   // Acordeones con altura animada. Sin animación disponible, el details nativo sigue funcionando.
   function smooth(details) {
     const summary = details.querySelector('summary');

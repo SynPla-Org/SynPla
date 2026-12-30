@@ -108,6 +108,19 @@ Los adelantos y demás ingresos, menos las devoluciones, dan el cobro neto. Se d
 
 El historial permite filtrar por fecha, tipo y texto, incluir anulaciones y descargar un CSV local. Para corregir un asiento, anula el movimiento original y crea el correcto. Conserva los archivos descargados en un espacio privado.
 
+## Medición del portafolio
+
+En `/hub/#analitica` las cuentas aprobadas pueden comparar los últimos 7 o 30 días con el periodo anterior. El día actual está en curso. Cada visita pertenece a su día de inicio en Lima. No hay datos históricos de visitas anteriores a la activación. Las solicitudes del CRM sin medición sí aparecen en Clientes.
+
+- La medición empieza al aceptar en el portafolio. Se puede retirar en **Privacidad** al pie. El navegador recuerda la elección y conserva una sesión por pestaña hasta 30 minutos sin actividad medida. Una persona puede generar varias visitas.
+- `POST /api/analitica` recibe una instantánea acumulativa sin nombres, campos, URLs ni teléfonos. Solo almacena en D1 el identificador aleatorio, los tiempos del servidor y los indicadores de interacción. Los bits 1, 2 y 4 identifican inventario, tienda y automatización. La tabla `web_visits` se crea con el esquema existente. Se depuran sesiones de más de 61 días al medir o consultar. La admisión de visitas nuevas por el endpoint público se limita a 180 por minuto.
+- La apertura se mide al elegir la demo y el uso al reservar, agregar al carrito o simular un pedido. El primer clic hacia cotizar o la primera edición del formulario fija la atribución a la última demo probada. La revisión exige generar el resumen. Solo un primer guardado de la solicitud en el Hub confirma la conversión. La cabecera opcional `X-Synpla-Visit` se procesa por separado del contenido de la solicitud. Un fallo de medición no cancela el registro. Un clic en WhatsApp se cuenta aparte.
+- El informe `GET /api/hub/analitica?days=7` o `days=30` devuelve agregados a las cuentas del Hub. Las tasas se calculan por visitas medidas. Para las demos se usa el número de visitas que probaron cada una. El tráfico sin permiso, bloqueado, los fallos de red y las simulaciones ajenas pueden sesgar los resultados.
+
+### Cómo decidir el siguiente cambio
+
+Lee **Qué revisar**, contrasta los periodos y reproduce el paso señalado en español e inglés. Cambia una sola cosa, registra la fecha y el objetivo, y vuelve a comparar cuando ambos periodos tengan una base suficiente. Las caídas son indicios y también pueden incluir visitas en curso. Verifica los resultados localmente con datos ficticios y destinos externos simulados. Ejecuta `npm test` antes de publicar.
+
 ## Edición
 
 - En `config.js` se definen la organización, los perfiles y el correo comercial. Usa solo datos públicos. Un correo válido activa el enlace de contacto y el botón que abre el cliente de correo. Si está vacío, el visitante puede copiar, descargar o compartir el resumen si el dispositivo lo permite.

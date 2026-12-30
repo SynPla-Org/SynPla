@@ -1,8 +1,7 @@
-// El símbolo de assets/logo.svg, extruido en láminas. Solo se dibuja al cambiar la pose.
+// El símbolo de SYNPLA se ensambla una sola vez al entrar en pantalla.
 (() => {
-  const c = document.querySelector('canvas');
-  const g = c.getContext('2d');
-  if (!g) return;
+  const c = document.querySelector('.hero canvas');
+  if (!c) return;
   const shapes = [
     [
       [48, 124],
@@ -26,10 +25,50 @@
       [0, 429],
     ],
   ];
-  let turn = -0.52,
-    tilt = 0.28,
-    hold = null,
-    frame;
+  // Si el navegador no puede crear el lienzo, conservar la silueta y retirar la instrucción de giro.
+  function staticMark() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '-194 -75 870 720');
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('aria-label', 'SYNPLA');
+    svg.setAttribute('role', 'img');
+    for (const points of shapes) {
+      const face = document.createElementNS(ns, 'polygon');
+      face.setAttribute('points', points.join(' '));
+      face.setAttribute('fill', '#c9eaff');
+      svg.append(face);
+    }
+    c.closest('figure').replaceChildren(svg);
+  }
+  const g = c.getContext('2d');
+  if (!g) return staticMark();
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const fine = matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  const clamp = (v, limit = 0.84) => Math.min(limit, Math.max(-limit, v));
+  const home = {turn: -0.52, tilt: 0.28};
+  const introMs = 1600;
+  let turn = home.turn,
+    tilt = home.tilt;
+  let hold = null,
+    frame = null,
+    previous = 0;
+  let inView = !('IntersectionObserver' in window),
+    firstView = true;
+  let phase = 1,
+    start = null;
+  let pointer = null,
+    x = 0,
+    y = 0,
+    aimX = 0,
+    aimY = 0;
+  const visible = () => inView && !document.hidden && c.isConnected;
+  const smooth = (v) => v * v * (3 - 2 * v);
+  function rotation() {
+    const angle = (1 - phase) ** 2.4;
+    return [clamp(turn - 0.26 * angle + x * 0.088), clamp(tilt - 0.14 * angle - y * 0.064)];
+  }
   function polygon(points, fill, edge, width = 1) {
     g.beginPath();
     for (const [x, y] of points) g.lineTo(x, y);
@@ -46,10 +85,12 @@
     return fill;
   }
   function draw() {
-    const st = Math.sin(turn),
-      ct = Math.cos(turn),
-      sp = Math.sin(tilt),
-      cp = Math.cos(tilt);
+    const [yaw, pitch] = rotation();
+    const st = Math.sin(yaw),
+      ct = Math.cos(yaw),
+      sp = Math.sin(pitch),
+      cp = Math.cos(pitch);
+    const spread = 1 - smooth(Math.min(phase / 0.89, 1));
     const project = ([u, v], z) => {
       const x = u - 241,
         y = v - 285;
@@ -100,7 +141,8 @@
       [0.88, '#58a6ff'],
       [1, '#d2fbff'],
     ]);
-    const polish = ramp(-221, 150, 145, -270, [
+    const light = x * 36 - y * 25;
+    const polish = ramp(-221 + light, 150, 145 + light, -270, [
       [0, '#1432c039'],
       [0.3, '#49bfff25'],
       [0.52, '#ffffff4d'],
@@ -113,10 +155,22 @@
       [0.65, '#72c7ff'],
       [1, 'white'],
     ]);
+    // Una franja de luz suave cruza las caras frontales mientras encajan las piezas.
+    let glint;
+    if (phase > 0 && phase < 1) {
+      const center = -510 + 1020 * smooth(phase);
+      glint = ramp(center - 82, 60, center + 82, -60, [
+        [0, '#d9fcff00'],
+        [0.52, '#f2ffff52'],
+        [1, '#d9fcff00'],
+      ]);
+    }
+    const size = 1 - 0.075 * spread;
+    g.scale(size, size);
     const plates = 5;
     for (let layer = 0; layer < plates; layer++) {
       const near = layer === plates - 1,
-        mid = (layer - 2) * 45,
+        mid = (layer - 2) * (45 + 48 * spread),
         a = mid - (near ? 24 : 15),
         b = mid + (near ? 24 : 15);
       g.save();
@@ -147,41 +201,127 @@
       for (const loop of shapes) {
         const face = loop.map((q) => project(q, b));
         polygon(face, near ? front : '#0829a5', near ? rim : '#79d9ff', near ? 3.2 : 1.6);
-        if (near) polygon(face, polish, '#c8f6ff', 1);
+        if (near) {
+          if (glint) polygon(face, glint, 'transparent', 1);
+          polygon(face, polish, '#c8f6ff', 1);
+        }
       }
       g.restore();
     }
     g.restore();
   }
-  const clamp = (x) => Math.min(0.84, Math.max(-0.84, x));
+  // El gesto y la entrada comparten un solo fotograma pendiente.
   function queue() {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(draw);
+    if (frame === null && visible()) frame = requestAnimationFrame(step);
   }
+  function step(now) {
+    frame = null;
+    if (!visible()) return;
+    if (phase < 1) {
+      start ??= now;
+      phase = Math.min(1, (now - start) / introMs);
+    }
+    if (pointer) {
+      const rect = c.getBoundingClientRect();
+      if (rect.width && rect.height) {
+        aimX = clamp((2 * (pointer.clientX - rect.left)) / rect.width - 1, 1);
+        aimY = clamp((2 * (pointer.clientY - rect.top)) / rect.height - 1, 1);
+      }
+      pointer = null;
+    }
+    const dt = previous ? Math.min(80, now - previous) : 16;
+    const blend = 1 - Math.exp(-dt / 83);
+    const ease = (v, target) => (Math.abs(v - target) < 0.002 ? target : v + blend * (target - v));
+    x = ease(x, aimX);
+    y = ease(y, aimY);
+    draw();
+    if (phase < 1 || x !== aimX || y !== aimY) {
+      previous = now;
+      queue();
+    } else previous = 0;
+  }
+  function rest() {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = pointer = hold = start = null;
+    previous = x = y = aimX = aimY = 0;
+    phase = 1;
+  }
+  function sync() {
+    rest();
+    if (!visible()) return;
+    if (firstView && !reduced.matches) phase = 0;
+    firstView = false;
+    queue();
+  }
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      inView = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(c);
+  } else sync();
+  reduced.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  c.addEventListener(
+    'contextlost',
+    () => {
+      rest();
+      staticMark();
+    },
+    {once: true},
+  );
+
+  function leave() {
+    pointer = null;
+    if (aimX === 0 && aimY === 0) return;
+    aimX = aimY = 0;
+    queue();
+  }
+  fine.addEventListener('change', leave);
+  c.onpointerleave = leave;
   c.onpointerdown = (e) => {
-    hold = [e.clientX, e.clientY, turn, tilt];
+    if (!e.isPrimary || e.button !== 0) return;
+    // Interrumpir la entrada y conservar el ángulo que la persona acaba de tocar.
+    if (phase < 1) [turn, tilt] = rotation();
+    rest();
+    hold = {id: e.pointerId, x: e.clientX, y: e.clientY, turn, tilt};
     c.setPointerCapture(e.pointerId);
-  };
-  c.onpointermove = (e) => {
-    if (!hold) return;
-    turn = clamp(hold[2] + (e.clientX - hold[0]) * 0.006);
-    tilt = clamp(hold[3] - (e.clientY - hold[1]) * 0.006);
     queue();
   };
-  c.onpointerup = c.onpointercancel = c.onlostpointercapture = () => (hold = null);
-  c.onkeydown = (e) => {
-    if (e.key === 'Home') {
-      e.preventDefault();
-      turn = -0.52;
-      tilt = 0.28;
-      queue();
+  c.onpointermove = (e) => {
+    if (hold) {
+      if (e.pointerId !== hold.id) return;
+      const dx = e.clientX - hold.x,
+        dy = e.clientY - hold.y;
+      if (e.pointerType === 'touch' && !hold.dragging && Math.abs(dx) < Math.max(5, Math.abs(dy)))
+        return;
+      hold.dragging = true;
+      turn = clamp(hold.turn + dx * 0.006);
+      tilt = clamp(hold.tilt - dy * 0.006);
+    } else {
+      if (reduced.matches || !fine.matches || e.pointerType !== 'mouse' || e.buttons) return;
+      pointer = e;
     }
-    if (e.key.startsWith('Arrow')) {
-      e.preventDefault();
+    queue();
+  };
+  c.onpointerup =
+    c.onpointercancel =
+    c.onlostpointercapture =
+      (e) => {
+        if (e.pointerId === hold?.id) hold = null;
+      };
+  c.onkeydown = (e) => {
+    if (e.key !== 'Home' && !e.key.startsWith('Arrow')) return;
+    e.preventDefault();
+    rest();
+    if (e.key === 'Home') {
+      turn = home.turn;
+      tilt = home.tilt;
+    } else {
       turn = clamp(turn + 0.13 * ((e.key === 'ArrowRight') - (e.key === 'ArrowLeft')));
       tilt = clamp(tilt + 0.13 * ((e.key === 'ArrowUp') - (e.key === 'ArrowDown')));
-      queue();
     }
+    queue();
   };
-  draw();
 })();

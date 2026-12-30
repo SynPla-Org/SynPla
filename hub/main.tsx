@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {
+  ChartSpline,
   LayoutDashboard,
   PanelsTopLeft,
   Files,
@@ -32,10 +33,18 @@ import Board from './Board';
 import Quotes from './Quotes';
 import Projects from './Projects';
 import Finance from './Finance';
+import Analytics from './Analytics';
 
-const pages = ['Resumen', 'Clientes', 'Cotizaciones', 'Proyectos', 'Finanzas'];
-const icons = [LayoutDashboard, PanelsTopLeft, Files, FolderKanban, Wallet];
-const fragments = ['#resumen', '#clientes', '#cotizaciones', '#proyectos', '#finanzas'];
+const pages = ['Resumen', 'Clientes', 'Cotizaciones', 'Proyectos', 'Finanzas', 'Analítica'];
+const icons = [LayoutDashboard, PanelsTopLeft, Files, FolderKanban, Wallet, ChartSpline];
+const fragments = [
+  '#resumen',
+  '#clientes',
+  '#cotizaciones',
+  '#proyectos',
+  '#finanzas',
+  '#analitica',
+];
 const current = () => Math.max(0, fragments.indexOf(location.hash));
 
 function App() {
@@ -58,6 +67,7 @@ function App() {
 function Workspace({auth, user, update}: {auth: Auth; user: User; update: (a: Auth) => void}) {
   const [page, setPage] = useState(current);
   const [data, setData] = useState<Data | null>(null);
+  const [analyticsRefresh, setAnalyticsRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -231,7 +241,10 @@ function Workspace({auth, user, update}: {auth: Auth; user: User; update: (a: Au
               title="Actualizar datos"
               aria-label="Actualizar datos"
               disabled={busy}
-              onClick={() => void reload()}
+              onClick={() => {
+                if (page === 5) setAnalyticsRefresh((n) => n + 1);
+                void reload();
+              }}
             >
               <RotateCw size={18} className={busy ? 'spinning' : ''} />
             </button>
@@ -331,6 +344,7 @@ function Workspace({auth, user, update}: {auth: Auth; user: User; update: (a: Au
             goProjects={() => change(3)}
           />
         )}
+        {data && page === 5 && <Analytics refresh={analyticsRefresh} />}
       </main>
       {team && user.advisor === 1 && (
         <TeamDialog

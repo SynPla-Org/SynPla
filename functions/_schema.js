@@ -128,8 +128,24 @@ const finance = [
   WHERE voidedAt=''`,
 ];
 
+// Cohortes del portafolio. Sin datos del formulario ni vínculo con fichas del Hub.
+// Los bits de opened y tried corresponden a inventario (1), tienda (2) y flujo (4).
+const analytics = [
+  `CREATE TABLE IF NOT EXISTS web_visits (
+  sid TEXT PRIMARY KEY, created INTEGER NOT NULL, lastSeen INTEGER NOT NULL,
+  opened INTEGER NOT NULL CHECK(opened BETWEEN 0 AND 7),
+  tried INTEGER NOT NULL CHECK(tried BETWEEN 0 AND 7 AND (tried & opened)=tried),
+  started INTEGER NOT NULL CHECK(started IN (0,1)),
+  reviewed INTEGER NOT NULL CHECK(reviewed IN (0,1) AND reviewed<=started),
+  confirmed INTEGER NOT NULL CHECK(confirmed IN (0,1) AND confirmed<=reviewed),
+  demo INTEGER NOT NULL CHECK(demo IN (0,1,2,4) AND (demo & tried)=demo AND (demo=0 OR started=1)),
+  whatsapp INTEGER NOT NULL CHECK(whatsapp IN (0,1))
+)`,
+  `CREATE INDEX IF NOT EXISTS web_visits_created ON web_visits(created)`,
+];
+
 // Ordenado para que cada tabla se cree después de las que referencia.
-export const schema = [...contact, ...hub, ...auth, ...notices, ...finance];
+export const schema = [...contact, ...hub, ...auth, ...notices, ...finance, ...analytics];
 
 // Bases que ya recibieron el esquema en este proceso. Si Cloudflare entrega otro objeto
 // de vinculación, el esquema se vuelve a aplicar: es idempotente y solo cuesta un lote.

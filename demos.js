@@ -1,4 +1,4 @@
-// Las demos solo actualizan su vista. No envían pedidos ni comparten datos.
+// Ninguna simulación envía pedidos. La medición opcional de uso se gestiona en analitica.js.
 (() => {
   const dialog = document.querySelector('#lab');
   const $ = (selector) => dialog.querySelector(selector);

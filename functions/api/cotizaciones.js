@@ -1,6 +1,7 @@
 import {advisorCookie, checkRequest, nextAdvisor, reply, savedAdvisor} from '../_contact.js';
 import {configuredCRM, dispatchCRM, readJSON} from '../_hubdata.js';
 import {batch} from '../_schema.js';
+import {confirmVisit} from '../_analytics.js';
 import {dispatchMail, reserveMail} from '../_hubmail.js';
 
 const services = new Set([
@@ -162,7 +163,7 @@ async function reserve(env, {id, fingerprint, source, saved, attempt, now, data,
         SELECT id,?,?,?,?,?,advisor,'new',date(created/1000,'unixepoch','-5 hours','+3 days'),
           'Contactar por WhatsApp',strftime('%Y-%m-%dT%H:%M:%fZ',created/1000.0,'unixepoch'),fingerprint,advisor
         FROM crm_requests WHERE id=? AND fingerprint=? AND (attempt=? OR confirmed=1)
-        ON CONFLICT(id) DO NOTHING`,
+        ON CONFLICT(id) DO NOTHING RETURNING id AS insertedClient`,
       data.nombre,
       data.telefono,
       data.tipo,
@@ -189,7 +190,8 @@ async function reserve(env, {id, fingerprint, source, saved, attempt, now, data,
       id,
     ),
   ]);
-  return result.at(-1).results[0];
+  const inserted = result.some((item) => item.results?.[0]?.insertedClient === id);
+  return {row: result.at(-1).results[0], inserted};
 }
 
 export async function onRequest(ctx) {
@@ -211,13 +213,23 @@ export async function onRequest(ctx) {
     const saved = savedAdvisor(request);
     const attempt = crypto.randomUUID();
     const {id} = data;
-    const row = await reserve(env, {id, fingerprint, source, saved, attempt, now, data, payload});
+    const {row, inserted} = await reserve(env, {
+      id,
+      fingerprint,
+      source,
+      saved,
+      attempt,
+      now,
+      data,
+      payload,
+    });
     const limited = () => reply(429, {error: 'limit'}, {'Retry-After': '900'});
     if (!row) return limited();
     if (row.fingerprint !== fingerprint) return reply(409, {error: 'conflict'});
     if (!row.registered) return reply(409, {error: 'pending'});
     if (row.advisor !== 0 && row.advisor !== 1) return unavailable();
     if (row.advisor !== saved) headers = advisorCookie(row.advisor);
+    if (inserted) await confirmVisit(ctx, now);
     // El acuse público corresponde al guardado duradero en el Hub.
     await Promise.all([dispatchCRM(ctx, id), dispatchMail(ctx, id)]);
     return reply(200, {ok: true, id}, headers);

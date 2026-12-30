@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {onRequest} from '../functions/api/cotizaciones.js';
 import {onRequest as whatsapp} from '../functions/api/whatsapp.js';
 import {schema} from '../functions/_schema.js';
+import {report, saveVisit} from '../functions/_analytics.js';
 
 const origin = 'https://synpla.pages.dev';
 const webhook = 'https://cloud.activepieces.com/api/v1/webhooks/demo';
@@ -189,6 +190,87 @@ test('Rechaza peticiones inválidas o sin consentimiento antes de contactar el C
     assert.equal((await route(input)).status, 400, JSON.stringify(input));
   assert.equal(mock.mock.callCount(), 0);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sqlite_master').get().n, 0);
+});
+
+const browserVisit = (changes = {}) => ({
+  sid: makeId(),
+  opened: 7,
+  tried: 3,
+  started: 1,
+  reviewed: 1,
+  demo: 2,
+  whatsapp: 0,
+  ...changes,
+});
+const withVisit = (visit) => ({headers: {'X-Synpla-Visit': JSON.stringify(visit)}});
+
+test('Confirma una sesión por alta duradera sin reenviar el identificador ni contar reintentos en otra visita', async (t) => {
+  const {db, env, route, mock, payload} = setup(t);
+  t.mock.method(Date, 'now', () => Date.parse('2026-03-01T05:00:00Z'));
+  const id = makeId();
+  const original = browserVisit();
+  const second = browserVisit();
+  const now = Date.now();
+  await saveVisit(env.WA_DB, original, now);
+  mock.mock.mockImplementation(async () => {
+    throw Error('falló la réplica');
+  });
+  const works = [];
+  const res = await route({id}, {...withVisit(original), waitUntil: (p) => works.push(p)});
+  assert.equal(res.status, 200);
+  await Promise.all(works);
+  assert.ok(!JSON.stringify(payload()).includes(original.sid));
+  assert.equal(db.prepare('SELECT confirmed FROM crm_requests').get().confirmed, 0);
+  assert.equal((await route({id}, withVisit(second))).status, 200);
+  assert.equal((await route({id, nombre: 'Otro cliente'}, withVisit(second))).status, 409);
+  assert.equal((await route({}, withVisit(original))).status, 200);
+  assert.equal(db.prepare('SELECT count(*) n FROM hub_clients').get().n, 2);
+  await saveVisit(env.WA_DB, original, now);
+  const daily = (await report(env.WA_DB, 7, now)).current.at(-1);
+  assert.equal(daily.visits, 1);
+  assert.equal(daily.confirmed, 1);
+  assert.deepEqual(daily.demos, {
+    stock: {opened: 1, tried: 1, confirmed: 0},
+    store: {opened: 1, tried: 1, confirmed: 1},
+    flow: {opened: 1, tried: 0, confirmed: 0},
+  });
+});
+
+test('Medición opcional, directa o averiada conserva el flujo habitual del CRM', async (t) => {
+  const {db, env, route, mock} = setup(t);
+  const noDemo = browserVisit({opened: 0, tried: 0, demo: 0, started: 0, reviewed: 0});
+  for (const options of [
+    {},
+    {headers: {'X-Synpla-Visit': '{'}},
+    withVisit(browserVisit({confirmed: 1})),
+    withVisit(noDemo),
+  ]) {
+    assert.equal((await route({}, options)).status, 200);
+  }
+  db.exec(
+    "CREATE TRIGGER offline BEFORE INSERT ON web_visits BEGIN SELECT RAISE(ABORT,'fallo de métricas'); END",
+  );
+  assert.equal((await route({}, withVisit(browserVisit()))).status, 200);
+  assert.equal(mock.mock.callCount(), 5);
+  assert.equal(db.prepare('SELECT count(*) n FROM hub_clients').get().n, 5);
+  const row = (await report(env.WA_DB, 7, Date.now())).current.at(-1);
+  assert.equal(row.visits, 1);
+  assert.equal(row.started, 1);
+  assert.equal(row.reviewed, 1);
+  assert.equal(row.confirmed, 1);
+  assert.equal(row.tried, 0);
+  assert.ok(Object.values(row.demos).every((d) => d.confirmed === 0));
+});
+
+test('Si la transacción del CRM se revierte, no hay conversión aunque llegue una visita válida', async (t) => {
+  const {db, env, route} = setup(t);
+  const snapshot = browserVisit();
+  await saveVisit(env.WA_DB, snapshot, Date.now());
+  db.exec(
+    "CREATE TRIGGER fail BEFORE INSERT ON crm_outbox BEGIN SELECT RAISE(ABORT,'fallo del CRM'); END",
+  );
+  assert.equal((await route({}, withVisit(snapshot))).status, 503);
+  assert.equal(db.prepare('SELECT confirmed FROM web_visits').get().confirmed, 0);
 });
 
 test('El servidor reconoce todas las opciones de servicio de la web en ambos idiomas', async (t) => {

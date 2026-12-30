@@ -137,7 +137,11 @@
         credentials: 'same-origin',
         cache: 'no-store',
         redirect: 'error',
-        headers: {'Content-Type': 'application/json', 'X-Synpla-Contact': '1'},
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Synpla-Contact': '1',
+          ...window.synplaMetrics?.header(),
+        },
         body: request.body,
         signal: controller.signal,
       });
@@ -175,6 +179,7 @@
       const cancelled = () =>
         withQuote && (dismissed || !dialog.open || dialog.classList.contains('closing'));
       if (busy || cancelled()) return;
+      window.synplaMetrics?.whatsapp();
       lock(button);
       const status = document.getElementById(withQuote ? 'quoteStatus' : 'chatStatus');
       const message = withQuote
