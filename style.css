@@ -254,12 +254,14 @@ h2 {
     radial-gradient(ellipse at 100% 0%, #284e6a, transparent 70%),
     linear-gradient(135deg, #102435, #0a1526);
 }
-.shop .project-desktop {
+.shop .project-desktop,
+.market .project-desktop {
   top: 22%;
   left: 7.5%;
   width: 70%;
 }
-.shop .project-mobile {
+.shop .project-mobile,
+.market .project-mobile {
   width: 20%;
 }
 .store-preview {
@@ -737,8 +739,21 @@ figcaption {
 .cover:hover .shot {
   transform: scale(1.04);
 }
-.gallery .link + .link {
+.gallery article > .link + .link {
   margin-left: 22px;
+}
+.project-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 22px;
+}
+@media (max-width: 380px) {
+  .project-actions {
+    column-gap: 12px;
+  }
+  .project-actions .link {
+    font-size: 14px;
+  }
 }
 #servicios {
   display: grid;
@@ -1044,57 +1059,113 @@ dialog small {
   }
 }
 
-.morework {
-  --tint: #e6edff;
-  --icon: #2044b6;
+.reports {
+  background: radial-gradient(ellipse at 20% 100%, #245955, transparent 72%), #0a242b;
 }
-.tone1 {
-  --tint: #ffeadb;
-  --icon: #9b481e;
+.reports .project-desktop {
+  top: 21%;
+  width: 77%;
 }
-.tone2 {
-  --tint: #d6f5ed;
-  --icon: #04685b;
+.countdown {
+  background: radial-gradient(ellipse at 70% 0%, #514397, transparent 72%), #191632;
 }
-.tone3 {
-  --tint: #f1e6ff;
-  --icon: #7636a8;
+.market {
+  background: radial-gradient(ellipse at 15% 10%, #42634e, transparent 76%), #132a24;
 }
-.morework a {
+.kuraq {
+  background: radial-gradient(ellipse at 48% 92%, #296c74, transparent 75%), #10172a;
+}
+.kuraq .badge,
+.reports .badge {
+  top: 4cqw;
+}
+.kuraq .project-mobile {
+  width: 19%;
+  bottom: 5%;
+  right: auto;
+  left: 18%;
+  transform: rotate(-6deg);
+}
+.kuraq .project-mobile:first-child {
+  width: 21%;
+  bottom: 4%;
+  left: 39.5%;
+  transform: none;
+  z-index: 1;
+}
+.kuraq .project-mobile:last-child {
+  left: auto;
+  right: 18%;
+  transform: rotate(6deg);
+}
+#screens {
+  width: min(94vw, 1000px);
+  max-width: 94vw;
+  padding: clamp(16px, 3vw, 30px);
+}
+#screenTitle {
+  font-size: clamp(24px, 3vw, 32px);
+  margin: 0 46px 16px 0;
+}
+#screenOptions {
   display: flex;
-  height: 100%;
-  flex-direction: column;
-  border-top: 1px solid var(--line);
-  padding: 28px 0 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
 }
-.morework p {
-  margin-bottom: 8px;
-  flex: 1;
+#screenOptions button {
+  color: var(--muted);
+  font-size: clamp(12px, 2vw, 14px);
+  font-weight: 650;
+  border-radius: 999px;
+  background: #edf0f7;
+  padding: 9px clamp(9px, 1.8vw, 16px);
 }
-.rowTop {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  color: #515a73;
-  font-size: 14px;
-  font-weight: 600;
-}
-.rowTop svg {
-  box-sizing: content-box;
-  width: 24px;
-  padding: 11px;
-  border-radius: 12px;
-  background: var(--tint);
-  color: var(--icon);
-}
-.rowTop i {
-  margin-left: auto;
-}
-.morework a:hover .rowTop i {
+#screenOptions button:hover {
   color: var(--blue);
 }
-.morework .link {
-  width: fit-content;
+#screenOptions button[aria-pressed='true'] {
+  color: white;
+  background: var(--ink);
+}
+.screen-stage {
+  display: flex;
+  width: 100%;
+  cursor: zoom-in;
+  background: #e9edf4;
+  border-radius: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  height: clamp(210px, min(64dvh, 89dvh - 174px), 680px);
+}
+.screen-stage img {
+  display: block;
+  flex: none;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 4px 22px #10204420;
+}
+.screen-stage[aria-pressed='true'] {
+  cursor: zoom-out;
+}
+.screen-stage[aria-pressed='true'] img {
+  max-width: none;
+  max-height: none;
+}
+#screens small {
+  margin-top: 14px;
+  max-width: none;
+  font:
+    14px/1.5 Manrope,
+    'Segoe UI',
+    Arial,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
 }
 #orgContact {
   display: inline-block;

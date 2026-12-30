@@ -164,10 +164,45 @@
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#toggle')) menu(false);
   });
+  const stage = $('#screens .screen-stage');
+  function zoomScreen(zoom) {
+    stage.setAttribute('aria-pressed', String(zoom));
+    stage.scrollTop = stage.scrollLeft = 0;
+  }
+  stage.onclick = () => zoomScreen(stage.getAttribute('aria-pressed') !== 'true');
+  function prepareScreens(card) {
+    const shots = [...card.querySelectorAll('.project-screens img')];
+    const title = card.querySelector('h3').textContent;
+    const options = $('#screenOptions');
+    $('#screenTitle').textContent = title;
+    const controls = shots.map((shot) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = en ? shot.dataset.viewEn : shot.dataset.viewEs;
+      button.onclick = () => {
+        for (const control of controls)
+          control.setAttribute('aria-pressed', String(control === button));
+        const image = shot.cloneNode();
+        image.removeAttribute('class');
+        image.loading = 'eager';
+        image.alt = title + ' · ' + button.textContent;
+        zoomScreen(false);
+        stage.replaceChildren(image);
+      };
+      return button;
+    });
+    options.replaceChildren(...controls);
+    // En pantallas estrechas se distingue mejor la captura vertical.
+    const first = matchMedia('(max-width: 640px)').matches
+      ? shots.findIndex((shot) => shot.classList.contains('project-mobile'))
+      : 0;
+    controls[Math.max(0, first)].click();
+  }
   all('[data-modal]').forEach(
     (b) =>
       (b.onclick = () => {
         const modal = $('#' + b.dataset.modal);
+        if (modal.id === 'screens') prepareScreens(b.closest('article'));
         modal.showModal();
         modal.scrollTop = 0;
       }),
