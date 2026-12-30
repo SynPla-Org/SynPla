@@ -217,20 +217,20 @@ h2 {
     radial-gradient(ellipse at 10% 0%, #291e1c, transparent 62%),
     radial-gradient(ellipse at 94% 94%, #102428, transparent 60%), #111219;
 }
-.erp-screens {
+.project-screens {
   position: absolute;
   inset: 0;
   transition: transform 0.8s var(--ease);
 }
-.erp:hover .erp-screens {
+.cover:hover .project-screens {
   transform: scale(1.04);
 }
-.erp-screens img {
+.project-screens img {
   position: absolute;
   height: auto;
   display: block;
 }
-.erp-desktop {
+.project-desktop {
   width: 77%;
   top: 9.5%;
   left: 5.2%;
@@ -239,7 +239,7 @@ h2 {
     0 0 0 1px #ffffff12,
     0 2.5cqw 5cqw #0008;
 }
-.erp-mobile {
+.project-mobile {
   width: 18.5%;
   right: 5.8%;
   bottom: 4%;
@@ -250,7 +250,24 @@ h2 {
     0 1.5cqw 3.5cqw #000a;
 }
 .shop {
-  background: linear-gradient(140deg, #d7e6cd, #a8c4b1);
+  background:
+    radial-gradient(ellipse at 100% 0%, #284e6a, transparent 70%),
+    linear-gradient(135deg, #102435, #0a1526);
+}
+.shop .project-desktop {
+  top: 22%;
+  left: 7.5%;
+  width: 70%;
+}
+.shop .project-mobile {
+  width: 20%;
+}
+.store-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 20px;
+  border-radius: 12px;
 }
 .badge,
 .round {
@@ -275,61 +292,6 @@ h2 {
   width: 8cqw;
   height: 8cqw;
   font-size: 4.6cqw;
-}
-.mock {
-  position: absolute;
-  top: 15cqw;
-  left: 9%;
-  width: 82%;
-  background: #f6f8fd;
-  border-radius: 1.7cqw;
-  box-shadow: 0 3cqw 7cqw #0c102c38;
-  display: flex;
-  overflow: hidden;
-  text-align: left;
-  font-size: 1.6cqw;
-  transition: transform 0.6s var(--ease);
-}
-.cover:hover .mock {
-  transform: translateY(-1.5cqw);
-}
-.store {
-  display: block;
-  background: #f9f6ec;
-}
-.shopnav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.8cqw 4cqw;
-  border-bottom: 1px solid #e7e4da;
-}
-.shopnav strong {
-  font: 4cqw Georgia;
-  letter-spacing: -0.26cqw;
-}
-.listing {
-  display: flex;
-  align-items: center;
-  padding: 0 2cqw 0 6cqw;
-  color: #323930;
-}
-.listing img {
-  width: 58%;
-}
-.listing b {
-  display: block;
-  font: normal 6.6cqw/0.97 Georgia;
-  letter-spacing: -0.36cqw;
-}
-.listing small {
-  display: inline-block;
-  color: white;
-  background: #333c30;
-  border-radius: 20px;
-  font-size: 1.55cqw;
-  padding: 1.5cqw 2cqw;
-  margin-top: 4cqw;
 }
 h3,
 summary {
@@ -755,9 +717,6 @@ figcaption {
 .gallery .cover {
   aspect-ratio: 1.68;
   color: var(--ink);
-}
-.mock {
-  top: 14cqw;
 }
 .caption {
   font-size: 14px;
