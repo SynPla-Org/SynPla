@@ -1,5 +1,6 @@
 import {checkRequest, reply} from '../_contact.js';
 import {readJSON} from '../_hubdata.js';
+import {excludeTeamVisit} from '../_hubauth.js';
 import {maxBytes, parseVisit, saveVisit} from '../_analytics.js';
 
 export async function onRequest({request, env}) {
@@ -11,7 +12,7 @@ export async function onRequest({request, env}) {
   const visit = parseVisit(input.body);
   if (!visit) return reply(400, {error: 'invalid'});
   try {
-    if (!(await saveVisit(env.WA_DB, visit, Date.now())))
+    if (!excludeTeamVisit(request) && !(await saveVisit(env.WA_DB, visit, Date.now())))
       return reply(429, {error: 'limit'}, {'Retry-After': '60'});
     return reply(200, {ok: true});
   } catch {

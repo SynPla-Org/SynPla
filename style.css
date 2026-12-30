@@ -2720,6 +2720,12 @@ dialog small {
   background: #224bd8;
   color: white;
 }
+#excludedMeasure {
+  padding-top: 18px;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
 #manageMeasure {
   font-weight: 600;
   padding: 12px 4px;

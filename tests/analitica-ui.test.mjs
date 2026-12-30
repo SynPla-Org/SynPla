@@ -19,17 +19,24 @@ function fixture() {
     sessionStorage = store(),
     sent = [];
   let time = 1700000000000;
-  function init() {
+  function init(cookie = '') {
     const elements = {};
     const el = (id) =>
       (elements[id] ??= Object.assign(new EventTarget(), {
         focus() {},
         scrollIntoView() {},
-        setAttribute() {},
+        setAttribute(name, value) {
+          this[name] = value;
+        },
+        hidden: id === 'excludedMeasure',
         textContent: 'ok',
       }));
     let target;
-    const document = Object.assign(new EventTarget(), {getElementById: el, closest: () => target});
+    const document = Object.assign(new EventTarget(), {
+      getElementById: el,
+      closest: () => target,
+      cookie,
+    });
     const window = new EventTarget();
     runInNewContext(script, {
       window,
@@ -118,7 +125,7 @@ test('Atribuye la última prueba antes del inicio, deduplica y no lee campos de 
   assert.deepEqual(JSON.parse(header()), before);
   for (const {url, options, body} of sent) {
     assert.equal(url, '/api/analitica');
-    assert.equal(options.credentials, 'omit');
+    assert.equal(options.credentials, 'same-origin');
     assert.deepEqual(parseVisit(body), body);
   }
   const again = init();
@@ -158,4 +165,76 @@ test('Si el navegador rechaza guardar la negativa, prevalece al recargar la mism
   next.click('reserve');
   assert.equal(next.header(), undefined);
   assert.equal(sent.length, 1);
+});
+
+const teamKey = 'synpla:team:v1';
+const sessionKey = 'synpla:tab:v1';
+const consentKey = 'synpla:measurement:v1';
+
+test('Una marca del equipo basta para excluir una visita completa sin cambiar el consentimiento', () => {
+  for (const useCookie of [true, false]) {
+    const {init, localStorage, sessionStorage, sent} = fixture();
+    localStorage.setItem(consentKey, 'yes');
+    if (!useCookie) localStorage.setItem(teamKey, '1');
+    sessionStorage.setItem(sessionKey, 'sesión anterior');
+    const {el, window, click, header} = init(useCookie ? 'a=1; __Host-synpla-team=1; b=2' : '');
+    assert.equal(el('measure').hidden, true);
+    assert.equal(sessionStorage.getItem(sessionKey), null);
+    assert.equal(el('manageMeasure')['aria-controls'], 'excludedMeasure');
+    el('manageMeasure').onclick();
+    assert.equal(el('excludedMeasure').hidden, false);
+    el('manageMeasure').onclick();
+    assert.equal(el('excludedMeasure').hidden, true);
+    click('', {play: 'store'});
+    click('addCart');
+    el('cotizar').dispatchEvent(new Event('input'));
+    el('brief').dispatchEvent(new Event('review'));
+    window.synplaMetrics.whatsapp();
+    assert.equal(header(), undefined);
+    assert.equal(sessionStorage.getItem(sessionKey), null);
+    assert.equal(localStorage.getItem(consentKey), 'yes');
+    assert.equal(sent.length, 0);
+  }
+});
+
+test('Un acceso en otra pestaña o al volver del historial descarta la sesión sin revivirla', () => {
+  for (const event of ['storage', 'pageshow', 'visibilitychange', 'registration']) {
+    const {init, localStorage, sessionStorage, sent} = fixture();
+    const {el, window, document, click, header} = init();
+    el('allowMeasure').onclick();
+    click('reserve');
+    assert.ok(sessionStorage.getItem(sessionKey));
+    assert.equal(sent.length, 2);
+    if (event === 'storage') {
+      localStorage.setItem(teamKey, '1');
+      window.dispatchEvent(Object.assign(new Event('storage'), {key: teamKey}));
+    } else {
+      document.cookie = '__Host-synpla-team=1';
+      if (event === 'pageshow')
+        window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted: true}));
+      if (event === 'visibilitychange') document.dispatchEvent(new Event('visibilitychange'));
+      if (event === 'registration') assert.equal(header(), undefined);
+    }
+    assert.equal(sessionStorage.getItem(sessionKey), null);
+    document.cookie = '';
+    window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted: true}));
+    click('startFlow');
+    assert.equal(header(), undefined);
+    assert.equal(sent.length, 2);
+  }
+});
+
+test('La cookie del equipo funciona aunque localStorage esté bloqueado y solo cuenta una coincidencia exacta', () => {
+  const blocked = fixture();
+  blocked.localStorage.getItem = () => {
+    throw new Error('Bloqueado');
+  };
+  const {el, header} = blocked.init('__Host-synpla-team=1');
+  assert.equal(el('measure').hidden, true);
+  assert.equal(header(), undefined);
+  assert.equal(blocked.sent.length, 0);
+  const external = fixture();
+  external.localStorage.setItem(consentKey, 'yes');
+  external.init('other__Host-synpla-team=1; __Host-synpla-team=10; __Host-synpla-team=0');
+  assert.equal(external.sent.length, 1);
 });

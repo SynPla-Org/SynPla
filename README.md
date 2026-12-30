@@ -117,6 +117,14 @@ En `/hub/#analitica` las cuentas aprobadas pueden comparar los últimos 7 o 30 d
 - La apertura se mide al elegir la demo y el uso al reservar, agregar al carrito o simular un pedido. El primer clic hacia cotizar o la primera edición del formulario fija la atribución a la última demo probada. La revisión exige generar el resumen. Solo un primer guardado de la solicitud en el Hub confirma la conversión. La cabecera opcional `X-Synpla-Visit` se procesa por separado del contenido de la solicitud. Un fallo de medición no cancela el registro. Un clic en WhatsApp se cuenta aparte.
 - El informe `GET /api/hub/analitica?days=7` o `days=30` devuelve agregados a las cuentas del Hub. Las tasas se calculan por visitas medidas. Para las demos se usa el número de visitas que probaron cada una. El tráfico sin permiso, bloqueado, los fallos de red y las simulaciones ajenas pueden sesgar los resultados.
 
+### Cómo excluir las visitas del equipo
+
+En cada dispositivo y perfil de navegador, abre [SYNPLA Hub](https://synpla.pages.dev/hub/#analitica) con una cuenta aprobada antes de visitar el portafolio. Recarga las pestañas que ya tenías abiertas. En **Privacidad** al pie de la web puedes confirmar que el navegador está excluido.
+
+El Hub guarda una marca local y renueva una cookie de exclusión de un año. Ambas carecen de datos de identidad y no conceden acceso. La exclusión continúa tras cerrar sesión y se aplica a todo ese perfil, incluso si lo comparte otra persona. Al borrar los datos del sitio, cambiar de perfil o iniciar una sesión privada, entra primero al Hub otra vez. Las visitas anteriores siguen en el informe.
+
+Las visitas, las acciones en demos, los clics en WhatsApp y las conversiones internas quedan fuera de las estadísticas. El envío de un formulario sigue creando una solicitud real y activa los avisos habituales. Para probar envíos usa el entorno local con integraciones simuladas.
+
 ### Cómo decidir el siguiente cambio
 
 Lee **Qué revisar**, contrasta los periodos y reproduce el paso señalado en español e inglés. Cambia una sola cosa, registra la fecha y el objetivo, y vuelve a comparar cuando ambos periodos tengan una base suficiente. Las caídas son indicios y también pueden incluir visitas en curso. Verifica los resultados localmente con datos ficticios y destinos externos simulados. Ejecuta `npm test` antes de publicar.

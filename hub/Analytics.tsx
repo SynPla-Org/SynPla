@@ -245,6 +245,11 @@ function Method() {
         empieza otra. Una misma persona puede generar varias visitas.
       </p>
       <p>
+        <b>Equipo.</b> Entra al Hub con tu cuenta aprobada en cada navegador o perfil antes de
+        visitar el portafolio. Ese perfil queda fuera de las métricas incluso al cerrar sesión. Si
+        borras los datos del sitio o usas otra ventana privada, vuelve a entrar primero.
+      </p>
+      <p>
         <b>Fechas.</b> Cada visita se agrupa por su fecha de inicio en Lima. El periodo incluye hoy
         y se compara con los días inmediatamente anteriores. El día actual y las visitas en curso
         aún pueden cambiar. Los días previos a la medición carecen de historial.

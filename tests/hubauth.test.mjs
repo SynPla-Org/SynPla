@@ -101,6 +101,7 @@ function fixture(t, allow = [null, owner]) {
     const credential = await user.token(email);
     const req = await user.login(credential, true);
     assert.equal(req.status, 202);
+    assert.doesNotMatch(req.headers.get('Set-Cookie'), /__Host-synpla-team=/);
     assert.deepEqual(await req.json(), {pending: true});
     assert.equal(
       db.prepare('SELECT COUNT(*) AS count FROM hub_sessions WHERE subject=?').get('test-' + email)
@@ -120,6 +121,28 @@ function getCookie(response, name) {
   assert.doesNotMatch(value, /Domain=/i);
   return value.split(';')[0];
 }
+
+test('Cada cuenta aprobada activa y renueva la exclusión del navegador, que persiste sin dar acceso', async (t) => {
+  const {call, ctx, browser} = fixture(t, [guest, owner]);
+  const marker = '__Host-synpla-team=1';
+  const expected = [marker + '; Max-Age=31536000; Path=/; Secure; SameSite=Strict'];
+  const marks = (res) =>
+    res.headers.getSetCookie().filter((v) => v.startsWith('__Host-synpla-team='));
+  assert.equal(await requireHubUser(ctx('GET', marker)), null);
+  assert.deepEqual(marks(await call('GET', marker)), []);
+  for (const email of [guest, owner]) {
+    const b = await browser();
+    const response = await b.login(await b.token(email));
+    const session = getCookie(response, 'hub');
+    assert.deepEqual(marks(response), expected);
+    assert.deepEqual(marks(await call('GET', session)), expected);
+    const cookies = session + '; ' + marker;
+    const out = await call('DELETE', cookies);
+    assert.equal(out.status, 200);
+    assert.deepEqual(marks(out), []);
+    assert.equal(await requireHubUser(ctx('GET', cookies)), null);
+  }
+});
 
 test('Vincula el correo a Google, guarda solo el hash y revoca al cerrar sesión', async (t) => {
   const {call, ctx, db, browser, env} = fixture(t);

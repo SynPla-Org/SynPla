@@ -130,6 +130,36 @@ test('Solo admite instantáneas acotadas del sitio, sin campos de contacto ni co
   assert.equal((await post(snapshot())).status, 503);
 });
 
+test('El equipo no modifica visitas ni consulta D1 y recibe la misma respuesta pública', async (t) => {
+  const {post, login, get, db, env} = setup(t);
+  login();
+  const marker = '__Host-synpla-team=1';
+  const session = '__Host-synpla-hub=' + token;
+  const original = snapshot();
+  const external = await post(original);
+  assert.equal(external.status, 200);
+  const prepare = t.mock.method(env.WA_DB, 'prepare');
+  for (const Cookie of [
+    'a=1; ' + marker + '; b=2',
+    session,
+    '__Host-synpla-hub=' + 'cd'.repeat(32),
+  ]) {
+    const res = await post(snapshot({opened: 7, tried: 7, whatsapp: 1}), {Cookie});
+    assert.equal(res.status, external.status);
+    assert.deepEqual([...res.headers], [...external.headers]);
+    assert.deepEqual(await res.json(), {ok: true});
+    await post({...original, opened: 1, tried: 1}, {Cookie});
+    assert.equal((await post({invalid: true}, {Cookie})).status, 400);
+  }
+  assert.equal(prepare.mock.callCount(), 0);
+  assert.equal(db.prepare('SELECT sum(tried) n FROM web_visits').get().n, 0);
+  assert.equal((await get(7, {Cookie: marker})).status, 401);
+  for (const Cookie of [marker + '0', 'x' + marker, '__Host-synpla-hub=invalid']) {
+    assert.equal((await post(snapshot(), {Cookie})).status, 200);
+  }
+  assert.equal(db.prepare('SELECT count(*) n FROM web_visits').get().n, 4);
+});
+
 test('El panel requiere cuenta aprobada, incluso tras revocar su sesión. Solo entrega agregados', async (t) => {
   const {get, login, db} = setup(t);
   assert.equal((await get(7, {Cookie: ''})).status, 401);

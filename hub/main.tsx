@@ -65,6 +65,20 @@ function App() {
 }
 
 function Workspace({auth, user, update}: {auth: Auth; user: User; update: (a: Auth) => void}) {
+  // Este componente solo se monta tras recibir una cuenta aprobada. La marca de
+  // exclusión no contiene identidad ni da acceso y persiste al cerrar sesión.
+  useEffect(() => {
+    try {
+      localStorage.setItem('synpla:team:v1', '1');
+    } catch {
+      // Con almacenamiento bloqueado, el servidor también excluye al equipo.
+    }
+    try {
+      sessionStorage.removeItem('synpla:tab:v1');
+    } catch {
+      // Una pestaña sin almacenamiento sigue pudiendo operar el Hub.
+    }
+  }, [user]);
   const [page, setPage] = useState(current);
   const [data, setData] = useState<Data | null>(null);
   const [analyticsRefresh, setAnalyticsRefresh] = useState(0);

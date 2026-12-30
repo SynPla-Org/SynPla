@@ -6,6 +6,9 @@ import {batch} from './_schema.js';
 const googleKeys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 const sessionCookie = '__Host-synpla-hub';
 const nonceCookie = '__Host-synpla-nonce';
+// Preferencia de medición legible por el portafolio. No contiene identidad ni da acceso al Hub.
+const teamMarker = '__Host-synpla-team=1';
+const teamCookie = teamMarker + '; Max-Age=31536000; Path=/; Secure; SameSite=Strict';
 const minute = 60000;
 const challengeTTL = 15 * minute;
 const sessionTTL = 12 * 60 * minute;
@@ -18,6 +21,15 @@ function cookie(request, name) {
     .find((s) => s.startsWith(name + '='));
   const value = pair?.slice(name.length + 1);
   return value && /^[a-f0-9]{64}$/.test(value) ? value : null;
+}
+
+// Para sesiones anteriores a la marca basta la presencia de la cookie. Las rutas
+// públicas no consultan ni revelan si una sesión existe, caducó o fue revocada.
+export function excludeTeamVisit(request) {
+  return (
+    (request.headers.get('Cookie') || '').split(';').some((pair) => pair.trim() === teamMarker) ||
+    !!cookie(request, sessionCookie)
+  );
 }
 
 const serialize = (name, value, ttl) =>
@@ -106,7 +118,10 @@ async function start(ctx, config) {
   const db = ctx.env.WA_DB;
   await prepare(db);
   const user = await requireHubUser(ctx);
-  if (user) return json(200, {...(await profile(db, user)), clientId: config.clientId, nonce: ''});
+  if (user)
+    return json(200, {...(await profile(db, user)), clientId: config.clientId, nonce: ''}, [
+      teamCookie,
+    ]);
   const previous = cookie(ctx.request, nonceCookie);
   if (previous) {
     const nonce = await hash(previous);
@@ -239,6 +254,7 @@ async function signIn(ctx, config, body) {
   return json(200, await profile(db, publicUser({advisor, email})), [
     serialize(sessionCookie, token, sessionTTL),
     serialize(nonceCookie, '', 0),
+    teamCookie,
   ]);
 }
 

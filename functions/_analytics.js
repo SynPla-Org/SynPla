@@ -1,4 +1,5 @@
 import {batch} from './_schema.js';
+import {excludeTeamVisit} from './_hubauth.js';
 
 const minute = 60000;
 const day = 1440 * minute;
@@ -85,7 +86,7 @@ export async function confirmVisit(ctx, now) {
     const value = ctx.request.headers.get('X-Synpla-Visit');
     if (!value || value.length > maxBytes) return;
     const visit = parseVisit(JSON.parse(value));
-    if (!visit) return;
+    if (!visit || excludeTeamVisit(ctx.request)) return;
     const work = merge(ctx.env.WA_DB, visit, now, 1).catch(() => {});
     if (ctx.waitUntil) ctx.waitUntil(work);
     else await work;

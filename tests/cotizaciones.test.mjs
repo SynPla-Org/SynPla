@@ -204,6 +204,24 @@ const browserVisit = (changes = {}) => ({
 });
 const withVisit = (visit) => ({headers: {'X-Synpla-Visit': JSON.stringify(visit)}});
 
+test('La exclusión interna evita atribuir conversiones sin impedir altas ni réplicas del CRM', async (t) => {
+  const {db, env, route, mock} = setup(t);
+  const original = browserVisit();
+  await saveVisit(env.WA_DB, original, Date.now());
+  for (const Cookie of ['__Host-synpla-team=1', '__Host-synpla-hub=' + 'ab'.repeat(32)]) {
+    for (const visit of [original, browserVisit()]) {
+      const id = makeId();
+      const res = await route({id}, {headers: {...withVisit(visit).headers, Cookie}});
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), {ok: true, id});
+    }
+  }
+  assert.equal(db.prepare('SELECT count(*) n FROM hub_clients').get().n, 4);
+  assert.equal(mock.mock.callCount(), 4);
+  assert.equal(db.prepare('SELECT count(*) n FROM web_visits').get().n, 1);
+  assert.equal(db.prepare('SELECT confirmed FROM web_visits').get().confirmed, 0);
+});
+
 test('Confirma una sesión por alta duradera sin reenviar el identificador ni contar reintentos en otra visita', async (t) => {
   const {db, env, route, mock, payload} = setup(t);
   t.mock.method(Date, 'now', () => Date.parse('2026-03-01T05:00:00Z'));
