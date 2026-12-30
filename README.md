@@ -14,9 +14,19 @@ Las cabeceras de seguridad se definen en `_headers`. Cloudflare combina los valo
 
 ## Desarrollo local
 
-Ejecuta `npm run dev` y abre http://localhost:8788. El comando compila `dist/site` y lo sirve con Wrangler 4.177.0, la misma versión que usa la publicación, junto con las funciones de `functions/` y una base D1 local para `WA_DB`. La base local se guarda en `.wrangler/`, que Git ignora, y las tablas se crean solas. La compilación no vigila los archivos: tras cada cambio, detén el servidor con Ctrl+C y vuelve a ejecutar `npm run dev`.
+Ejecuta `npm run dev` y abre http://localhost:8788. El comando compila `dist/site` y lo sirve con Wrangler 4.177.0, instalado como dependencia y en la misma versión que usa la publicación, junto con las funciones de `functions/` y una base D1 local para `WA_DB`. La base local se guarda en `.wrangler/`, que Git ignora, y las tablas se crean solas. La compilación no vigila los archivos: tras cada cambio, detén el servidor con Ctrl+C y vuelve a ejecutar el comando.
 
-Para probar WhatsApp, el registro de solicitudes o el Hub, crea en la raíz un archivo `.dev.vars` con los secretos de prueba en formato `NOMBRE=valor`, por ejemplo `WA_NUMBERS=51900000001,51900000002`. Git también lo ignora. Usa solo valores ficticios. El acceso al Hub requiere un cliente de Google que admita el origen `http://localhost:8788`. Para revisar solo el portafolio estático basta con abrir `index.html` en el navegador.
+### Hub en local
+
+`npm run dev:hub` arranca el mismo servidor con credenciales ficticias, crea una sesión de prueba en la base local y abre Chrome o Edge en `/hub/#finanzas` con un perfil aparte. No usa Google ni datos reales. Por defecto entras como Ian (socio). Con `npm run dev:hub -- --admin` entras como Darío y ves «Accesos del equipo». Si no hay Chrome ni Edge, `--no-browser` muestra el valor de la cookie `__Host-synpla-hub` para crearla a mano en DevTools. Detén antes cualquier `npm run dev` abierto, porque ambos usan el puerto 8788. Para empezar con la base vacía, borra la carpeta `.wrangler/`. Clientes, cotizaciones, proyectos y Finanzas guardan en la base local. Los avisos por correo, la copia a Sheets y el resumen diario no se envían, porque requieren los secretos reales de Activepieces.
+
+Antes de subir un cambio del Hub, recorre las pestañas, crea un cliente y una cotización, acéptala y registra en Finanzas un adelanto, un gasto, un pago a socio y una anulación. Comprueba los importes del reparto y que la consola del navegador no muestre errores.
+
+### Compatibilidad con Cloudflare
+
+Las funciones llaman a `fetch` con `redirect: 'error'`, que Cloudflare solo acepta con la opción de compatibilidad `fetch_redirect_error`. Los comandos locales la activan. En producción debe seguir activa en Cloudflare Pages, en Settings > Functions > Compatibility flags. Si falta, fallan GitHub, la copia a Sheets, los avisos y el resumen diario. Si cambian las opciones o la fecha de compatibilidad del proyecto, actualiza también `package.json` y `scripts/dev-hub.mjs`.
+
+Para probar WhatsApp o el registro de solicitudes con `npm run dev`, crea en la raíz un archivo `.dev.vars` con valores ficticios en formato `NOMBRE=valor`, por ejemplo `WA_NUMBERS=51900000001,51900000002`. Git también lo ignora. Para revisar solo el portafolio estático basta con abrir `index.html` en el navegador.
 
 ## Formato
 
