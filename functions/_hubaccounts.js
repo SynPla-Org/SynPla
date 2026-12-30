@@ -1,15 +1,30 @@
 export {accountsSchema} from './_schema.js';
 const emailPattern = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/;
-export const validEmail = email => typeof email === 'string' && email.length <= 254 && emailPattern.test(email);
+export const validEmail = (email) =>
+  typeof email === 'string' && email.length <= 254 && emailPattern.test(email);
 
 export function configuration(env) {
   const clientId = env.HUB_GOOGLE_CLIENT_ID;
-  if (!env.WA_DB || typeof clientId !== 'string' || !/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)) return;
+  if (
+    !env.WA_DB ||
+    typeof clientId !== 'string' ||
+    !/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)
+  )
+    return;
   let slots;
-  try { slots=JSON.parse(env.HUB_USERS); } catch { return; }
-  if (!Array.isArray(slots) || slots.length !== 2 || !validEmail(slots[1]) ||
-      (slots[0] !== null && !validEmail(slots[0]))) return;
-  const emails=slots.map(s=>s?.toLowerCase()??null);
+  try {
+    slots = JSON.parse(env.HUB_USERS);
+  } catch {
+    return;
+  }
+  if (
+    !Array.isArray(slots) ||
+    slots.length !== 2 ||
+    !validEmail(slots[1]) ||
+    (slots[0] !== null && !validEmail(slots[0]))
+  )
+    return;
+  const emails = slots.map((s) => s?.toLowerCase() ?? null);
   if (emails[0] === emails[1]) return;
-  return {clientId,emails};
+  return {clientId, emails};
 }

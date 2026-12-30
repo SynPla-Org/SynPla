@@ -35,7 +35,9 @@ test('El esquema se crea completo y en orden sobre una base vacía', () => {
   db.exec('PRAGMA foreign_keys=ON');
   for (const sql of schema) db.exec(sql);
   for (const sql of schema) db.exec(sql);
-  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all();
+  const tables = db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+    .all();
   assert.equal(tables.length, schema.filter((sql) => sql.includes('CREATE TABLE')).length);
 });
 

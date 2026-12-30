@@ -2,8 +2,7 @@
 // data-en de cada elemento, así que no hay una segunda copia del portafolio que mantener.
 // Así los buscadores indexan la versión en inglés sin depender de JavaScript.
 
-const withEnglishText =
-  /<(\w+)((?:\s[^>]*?)?\sdata-en="([^"]*)"[^>]*)>([^<]*)<\/\1>/g;
+const withEnglishText = /<(\w+)((?:\s[^>]*?)?\sdata-en="([^"]*)"[^>]*)>([^<]*)<\/\1>/g;
 
 function english(html) {
   // app.js reemplaza textContent, así que un elemento con data-en solo puede contener texto.
@@ -25,7 +24,10 @@ function english(html) {
       '<button id="lang" aria-label="Cambiar a español">ES</button>',
     )
     // Metadatos del encabezado: content y href tienen su versión en data-en-*.
-    .replace(/<meta ([^>]*?)content="[^"]*"([^>]*?) data-en-content="([^"]*)">/g, '<meta $1content="$3"$2>')
+    .replace(
+      /<meta ([^>]*?)content="[^"]*"([^>]*?) data-en-content="([^"]*)">/g,
+      '<meta $1content="$3"$2>',
+    )
     .replace(/<link ([^>]*?)href="[^"]*"([^>]*?) data-en-href="([^"]*)">/g, '<link $1href="$3"$2>')
     // La página vive un nivel más abajo: las rutas relativas suben a la raíz.
     .replace(/(src|href)="(?!#|[a-z]+:|\/)([^"]+)"/gi, '$1="../$2"');

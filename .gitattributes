@@ -1,0 +1,4 @@
+# Mismos finales de línea en Windows y macOS: Prettier y Git trabajan siempre con LF.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary

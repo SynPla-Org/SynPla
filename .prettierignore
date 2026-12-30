@@ -1,0 +1,8 @@
+# Generados o externos
+dist/
+node_modules/
+package-lock.json
+assets/
+
+# El espaciado del HTML forma parte de los textos bilingües y de las comprobaciones de build.cjs.
+*.html

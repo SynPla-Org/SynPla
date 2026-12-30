@@ -1,90 +1,381 @@
-.fh{container:finance-history / inline-size;overflow:hidden}
-.fh .panel-heading h2{scroll-margin-top:16px}
-.fh .panel-heading h2:focus{outline:none}
-.fh .panel-heading .btn{font-size:13px;min-height:38px;color:var(--blue)}
-.fh button:disabled{cursor:default;opacity:.52}
-.fh-tools,.fh-search,.fh-check,.fh-empty,.fh-foot,.fh-foot nav,.fh-summary h3{display:flex;align-items:center;gap:10px}
-.fh-tools{padding:17px 22px;flex-wrap:wrap}
-.fh-search,.fh-tools select{min-width:0;min-height:41px;background:white;border:1px solid #d4ddec;border-radius:9px;padding:8px 11px;font-size:13px}
-.fh-search{flex:1 1 255px;max-width:375px;color:var(--gray);gap:8px}
-.fh-search input{min-width:0;flex:1;color:var(--ink);border:0;outline:none;background:none;padding:0}
-.fh-search input::placeholder{color:var(--gray)}
-.fh-search:focus-within{outline:3px solid #618aff;outline-offset:3px}
-.fh-check{min-height:38px;cursor:pointer;font-size:13px;font-weight:650;gap:7px;color:#41516b;padding-inline:4px}
-.fh-check input{width:17px;height:17px;accent-color:var(--blue);margin:0;cursor:pointer}
-.fh-tools .text-link{margin-left:auto;min-height:38px}
-.fh-empty{color:var(--gray);justify-content:center;font-size:13px;padding:24px 20px;flex-wrap:wrap;text-align:center}
-.fh .err{margin:0 22px 14px}
+.fh {
+  container: finance-history / inline-size;
+  overflow: hidden;
+}
+.fh .panel-heading h2 {
+  scroll-margin-top: 16px;
+}
+.fh .panel-heading h2:focus {
+  outline: none;
+}
+.fh .panel-heading .btn {
+  font-size: 13px;
+  min-height: 38px;
+  color: var(--blue);
+}
+.fh button:disabled {
+  cursor: default;
+  opacity: 0.52;
+}
+.fh-tools,
+.fh-search,
+.fh-check,
+.fh-empty,
+.fh-foot,
+.fh-foot nav,
+.fh-summary h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fh-tools {
+  padding: 17px 22px;
+  flex-wrap: wrap;
+}
+.fh-search,
+.fh-tools select {
+  min-width: 0;
+  min-height: 41px;
+  background: white;
+  border: 1px solid #d4ddec;
+  border-radius: 9px;
+  padding: 8px 11px;
+  font-size: 13px;
+}
+.fh-search {
+  flex: 1 1 255px;
+  max-width: 375px;
+  color: var(--gray);
+  gap: 8px;
+}
+.fh-search input {
+  min-width: 0;
+  flex: 1;
+  color: var(--ink);
+  border: 0;
+  outline: none;
+  background: none;
+  padding: 0;
+}
+.fh-search input::placeholder {
+  color: var(--gray);
+}
+.fh-search:focus-within {
+  outline: 3px solid #618aff;
+  outline-offset: 3px;
+}
+.fh-check {
+  min-height: 38px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  gap: 7px;
+  color: #41516b;
+  padding-inline: 4px;
+}
+.fh-check input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--blue);
+  margin: 0;
+  cursor: pointer;
+}
+.fh-tools .text-link {
+  margin-left: auto;
+  min-height: 38px;
+}
+.fh-empty {
+  color: var(--gray);
+  justify-content: center;
+  font-size: 13px;
+  padding: 24px 20px;
+  flex-wrap: wrap;
+  text-align: center;
+}
+.fh .err {
+  margin: 0 22px 14px;
+}
 
-.fh-summary{background:#f4f7fd;padding:16px 22px;border-top:1px solid var(--line)}
-.fh-summary h3{font-size:14px;flex-wrap:wrap;gap:3px 14px}
-.fh-summary h3 span{font-size:12px;letter-spacing:0;font-weight:550;color:var(--gray)}
-.fh-summary dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:13px 0 0}
-.fh-summary dl+dl{border-top:1px solid var(--line);padding-top:12px}
-.fh-summary dt{font-size:12px;color:var(--gray)}
-.fh-summary dd{margin:3px 0 0;font-size:16px;font-weight:750;letter-spacing:-.025em;overflow-wrap:anywhere}
+.fh-summary {
+  background: #f4f7fd;
+  padding: 16px 22px;
+  border-top: 1px solid var(--line);
+}
+.fh-summary h3 {
+  font-size: 14px;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+}
+.fh-summary h3 span {
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 550;
+  color: var(--gray);
+}
+.fh-summary dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 13px 0 0;
+}
+.fh-summary dl + dl {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.fh-summary dt {
+  font-size: 12px;
+  color: var(--gray);
+}
+.fh-summary dd {
+  margin: 3px 0 0;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
 
-.fh-table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:left}
-.fh-table th,.fh-table td{padding:15px 12px;border-top:1px solid var(--line);vertical-align:middle}
-.fh-table th{background:#f8fafe;color:#54647e;font-size:12px;font-weight:700;padding-block:11px}
-.fh-table th:first-child,.fh-table td:first-child{width:136px;padding-left:22px}
-.fh-table th:nth-child(3){width:184px}
-.fh-table th:nth-child(4){width:158px;text-align:right}
-.fh-table th:last-child,.fh-table td:last-child{width:152px;padding-right:22px;text-align:right}
-.fh-table td{font-size:13px}
-.fh-table small{display:block;margin-top:3px;color:var(--gray);font-size:12px}
-.fh-note{overflow-wrap:anywhere}
-.fh-note strong{font-size:14px;font-weight:700;white-space:pre-wrap}
-.fh-when{font-weight:650}
-.fh-when small{font-weight:500}
-.fh-kind span{font-size:12px;font-weight:700;display:inline-block;border-radius:6px;padding:3px 8px;background:#f1f3f8;color:#425577}
-.fh-kind :is([data-kind=income],[data-kind=advance]){background:#e4f6ef;color:#087153}
-.fh-kind :is([data-kind=expense],[data-kind=refund]){background:#fff0ec;color:#a0361d}
-.fh-kind [data-kind=payout]{background:#eeeaff;color:#603eaa}
-.fh-amount{font-weight:750;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
-.fh-table .fh-amount{font-size:14px}
-.fh-action button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 9px;border-radius:8px;color:#5a6983;font-weight:650}
-.fh-action button:hover,.fh-action button:focus-visible{background:#fff0ec;color:#922f1a}
-.fh-void{background:#fafbfc;color:var(--gray)}
-.fh-void .fh-kind span{background:#edf0f6;color:#56657e}
-.fh-void .fh-amount{text-decoration:line-through}
-.fh-void .fh-action strong{font-size:12px}
-.fh-foot{justify-content:space-between;padding:12px 22px;min-height:48px;gap:6px 14px;flex-wrap:wrap;border-top:1px solid var(--line);color:var(--gray);font-size:13px}
-.fh-foot nav{font-weight:650}
+.fh-table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+}
+.fh-table th,
+.fh-table td {
+  padding: 15px 12px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+.fh-table th {
+  background: #f8fafe;
+  color: #54647e;
+  font-size: 12px;
+  font-weight: 700;
+  padding-block: 11px;
+}
+.fh-table th:first-child,
+.fh-table td:first-child {
+  width: 136px;
+  padding-left: 22px;
+}
+.fh-table th:nth-child(3) {
+  width: 184px;
+}
+.fh-table th:nth-child(4) {
+  width: 158px;
+  text-align: right;
+}
+.fh-table th:last-child,
+.fh-table td:last-child {
+  width: 152px;
+  padding-right: 22px;
+  text-align: right;
+}
+.fh-table td {
+  font-size: 13px;
+}
+.fh-table small {
+  display: block;
+  margin-top: 3px;
+  color: var(--gray);
+  font-size: 12px;
+}
+.fh-note {
+  overflow-wrap: anywhere;
+}
+.fh-note strong {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: pre-wrap;
+}
+.fh-when {
+  font-weight: 650;
+}
+.fh-when small {
+  font-weight: 500;
+}
+.fh-kind span {
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-block;
+  border-radius: 6px;
+  padding: 3px 8px;
+  background: #f1f3f8;
+  color: #425577;
+}
+.fh-kind :is([data-kind='income'], [data-kind='advance']) {
+  background: #e4f6ef;
+  color: #087153;
+}
+.fh-kind :is([data-kind='expense'], [data-kind='refund']) {
+  background: #fff0ec;
+  color: #a0361d;
+}
+.fh-kind [data-kind='payout'] {
+  background: #eeeaff;
+  color: #603eaa;
+}
+.fh-amount {
+  font-weight: 750;
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fh-table .fh-amount {
+  font-size: 14px;
+}
+.fh-action button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  color: #5a6983;
+  font-weight: 650;
+}
+.fh-action button:hover,
+.fh-action button:focus-visible {
+  background: #fff0ec;
+  color: #922f1a;
+}
+.fh-void {
+  background: #fafbfc;
+  color: var(--gray);
+}
+.fh-void .fh-kind span {
+  background: #edf0f6;
+  color: #56657e;
+}
+.fh-void .fh-amount {
+  text-decoration: line-through;
+}
+.fh-void .fh-action strong {
+  font-size: 12px;
+}
+.fh-foot {
+  justify-content: space-between;
+  padding: 12px 22px;
+  min-height: 48px;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  color: var(--gray);
+  font-size: 13px;
+}
+.fh-foot nav {
+  font-weight: 650;
+}
 
-@container finance-history (max-width:860px){
-  .fh-tools{padding:15px}
-  .fh-search{max-width:none;flex-basis:100%}
-  .fh-table,.fh-table tbody{display:block}
-  .fh-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-  .fh-table tbody tr{
-    display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;
-    grid-template-areas:"note amount" "kind amount" "when action";padding:16px;gap:8px 16px;border-top:1px solid var(--line)
+@container finance-history (max-width:860px) {
+  .fh-tools {
+    padding: 15px;
   }
-  .fh-table tbody tr td{padding:0;border:none;width:auto;min-width:0}
-  .fh-note{grid-area:note}
-  .fh-kind{grid-area:kind}
-  .fh-amount{grid-area:amount}
-  .fh-action{grid-area:action}
-  .fh-when{grid-area:when}
-  .fh-table .fh-when,.fh-table .fh-kind{display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px}
-  .fh-when small,.fh-kind small{margin-top:0}
-  .fh-summary{padding:15px}
-  .fh-summary dl{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .fh-foot{padding:10px 15px}
+  .fh-search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .fh-table,
+  .fh-table tbody {
+    display: block;
+  }
+  .fh-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .fh-table tbody tr {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'note amount' 'kind amount' 'when action';
+    padding: 16px;
+    gap: 8px 16px;
+    border-top: 1px solid var(--line);
+  }
+  .fh-table tbody tr td {
+    padding: 0;
+    border: none;
+    width: auto;
+    min-width: 0;
+  }
+  .fh-note {
+    grid-area: note;
+  }
+  .fh-kind {
+    grid-area: kind;
+  }
+  .fh-amount {
+    grid-area: amount;
+  }
+  .fh-action {
+    grid-area: action;
+  }
+  .fh-when {
+    grid-area: when;
+  }
+  .fh-table .fh-when,
+  .fh-table .fh-kind {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 9px;
+  }
+  .fh-when small,
+  .fh-kind small {
+    margin-top: 0;
+  }
+  .fh-summary {
+    padding: 15px;
+  }
+  .fh-summary dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fh-foot {
+    padding: 10px 15px;
+  }
 }
-@container finance-history (max-width:540px){
-  .fh .panel-heading{padding:14px;gap:10px}
-  .fh-tools{gap:8px}
-  .fh-search,.fh-tools select{font-size:16px;min-height:42px}
-  .fh-tools select{flex:1 1 196px}
-  .fh-table tbody tr{grid-template-areas:"note note" "kind amount" "when action";gap:10px}
-  .fh-summary dd{font-size:14px}
-  .fh-action button{min-height:40px}
+@container finance-history (max-width:540px) {
+  .fh .panel-heading {
+    padding: 14px;
+    gap: 10px;
+  }
+  .fh-tools {
+    gap: 8px;
+  }
+  .fh-search,
+  .fh-tools select {
+    font-size: 16px;
+    min-height: 42px;
+  }
+  .fh-tools select {
+    flex: 1 1 196px;
+  }
+  .fh-table tbody tr {
+    grid-template-areas: 'note note' 'kind amount' 'when action';
+    gap: 10px;
+  }
+  .fh-summary dd {
+    font-size: 14px;
+  }
+  .fh-action button {
+    min-height: 40px;
+  }
 }
-@container finance-history (max-width:345px){
-  .fh-table tbody tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"note note" "kind kind" "amount action" "when when"}
-  .fh-table .fh-amount{text-align:left}
-  .fh-table tbody tr .fh-action{max-width:108px}
-  .fh-summary dl{grid-template-columns:minmax(0,1fr)}
+@container finance-history (max-width:345px) {
+  .fh-table tbody tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'note note' 'kind kind' 'amount action' 'when when';
+  }
+  .fh-table .fh-amount {
+    text-align: left;
+  }
+  .fh-table tbody tr .fh-action {
+    max-width: 108px;
+  }
+  .fh-summary dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

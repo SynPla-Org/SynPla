@@ -4,55 +4,89 @@ const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const {english} = require('./scripts/english.cjs');
 const root = __dirname;
-const out = path.join(root,'dist','site');
-const files = ['index.html','style.css','config.js','app.js','whatsapp.js','sculpture.js',
-  'assets/logo.svg','assets/logo-navy.svg','assets/catalogo.svg','assets/favicon.svg',
-  'assets/manrope.woff2','assets/Manrope-LICENSE.txt','assets/synpla.png','robots.txt','sitemap.xml'];
-const html = fs.readFileSync(path.join(root,'index.html'),'utf8');
+const out = path.join(root, 'dist', 'site');
+const files = [
+  'index.html',
+  'style.css',
+  'config.js',
+  'app.js',
+  'whatsapp.js',
+  'sculpture.js',
+  'assets/logo.svg',
+  'assets/logo-navy.svg',
+  'assets/catalogo.svg',
+  'assets/favicon.svg',
+  'assets/manrope.woff2',
+  'assets/Manrope-LICENSE.txt',
+  'assets/synpla.png',
+  'robots.txt',
+  'sitemap.xml',
+];
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   const ref = match[1];
   if (ref.startsWith('#')) {
-    if (!html.includes('id="'+ref.slice(1)+'"')) throw Error('Sección inexistente '+ref);
+    if (!html.includes('id="' + ref.slice(1) + '"')) throw Error('Sección inexistente ' + ref);
   } else if (!/^[a-z]+:/i.test(ref) && !files.includes(ref.split(/[?#]/)[0])) {
-    throw Error('Recurso sin incluir '+ref);
+    throw Error('Recurso sin incluir ' + ref);
   }
 }
 for (const name of files) {
-  const file = path.join(root,name);
+  const file = path.join(root, name);
   const info = fs.lstatSync(file);
-  if (!info.isFile() || !info.size) throw Error('Archivo inválido '+name);
-  if (name.endsWith('.js')) execFileSync(process.execPath,['--check',file],{stdio:'inherit'});
+  if (!info.isFile() || !info.size) throw Error('Archivo inválido ' + name);
+  if (name.endsWith('.js')) execFileSync(process.execPath, ['--check', file], {stdio: 'inherit'});
 }
 // La versión en inglés se valida antes de tocar la compilación anterior.
 const englishHtml = english(html);
 // Preparar el Hub en memoria antes de reemplazar la última compilación.
-const hubOut = path.join(out,'hub');
+const hubOut = path.join(out, 'hub');
 const {outputFiles} = require('esbuild').buildSync({
-  absWorkingDir:root, entryPoints:['hub/main.tsx'], outdir:hubOut, entryNames:'app-[hash]',
-  tsconfig:'tsconfig.json', jsx:'automatic', bundle:true, splitting:true, format:'esm', target:'es2022',
-  minify:true, write:false, legalComments:'eof', external:['/assets/*'],
-  define:{'process.env.NODE_ENV':'"production"'}
+  absWorkingDir: root,
+  entryPoints: ['hub/main.tsx'],
+  outdir: hubOut,
+  entryNames: 'app-[hash]',
+  tsconfig: 'tsconfig.json',
+  jsx: 'automatic',
+  bundle: true,
+  splitting: true,
+  format: 'esm',
+  target: 'es2022',
+  minify: true,
+  write: false,
+  legalComments: 'eof',
+  external: ['/assets/*'],
+  define: {'process.env.NODE_ENV': '"production"'},
 });
 function hubAsset(extension) {
-  const asset=outputFiles.find(file=>path.basename(file.path).startsWith('app-')&&path.extname(file.path)===extension);
-  if (!asset?.contents.length) throw Error('Falta el archivo '+extension+' de SYNPLA Hub');
+  const asset = outputFiles.find(
+    (file) => path.basename(file.path).startsWith('app-') && path.extname(file.path) === extension,
+  );
+  if (!asset?.contents.length) throw Error('Falta el archivo ' + extension + ' de SYNPLA Hub');
   return path.basename(asset.path);
 }
-const hubHtml=fs.readFileSync(path.join(root,'hub','index.html'),'utf8')
-  .replace('{{script}}',hubAsset('.js')).replace('{{style}}',hubAsset('.css'));
+const hubHtml = fs
+  .readFileSync(path.join(root, 'hub', 'index.html'), 'utf8')
+  .replace('{{script}}', hubAsset('.js'))
+  .replace('{{style}}', hubAsset('.css'));
 
-fs.rmSync(out,{recursive:true,force:true});
+fs.rmSync(out, {recursive: true, force: true});
 for (const name of files) {
-  fs.mkdirSync(path.dirname(path.join(out,name)),{recursive:true});
-  fs.copyFileSync(path.join(root,name),path.join(out,name));
+  fs.mkdirSync(path.dirname(path.join(out, name)), {recursive: true});
+  fs.copyFileSync(path.join(root, name), path.join(out, name));
 }
-fs.mkdirSync(hubOut,{recursive:true});
-for (const file of outputFiles) fs.writeFileSync(file.path,file.contents);
-fs.writeFileSync(path.join(hubOut,'index.html'),hubHtml);
-fs.mkdirSync(path.join(out,'en'),{recursive:true});
-fs.writeFileSync(path.join(out,'en','index.html'),englishHtml);
-fs.copyFileSync(path.join(root,'_headers'),path.join(out,'_headers'));
-fs.writeFileSync(path.join(out,'_routes.json'), JSON.stringify({
-  version:1, include:['/api/whatsapp','/api/cotizaciones','/api/hub/*'], exclude:[]
-}));
-console.log(files.length+' archivos del portafolio y SYNPLA Hub preparados en dist/site');
+fs.mkdirSync(hubOut, {recursive: true});
+for (const file of outputFiles) fs.writeFileSync(file.path, file.contents);
+fs.writeFileSync(path.join(hubOut, 'index.html'), hubHtml);
+fs.mkdirSync(path.join(out, 'en'), {recursive: true});
+fs.writeFileSync(path.join(out, 'en', 'index.html'), englishHtml);
+fs.copyFileSync(path.join(root, '_headers'), path.join(out, '_headers'));
+fs.writeFileSync(
+  path.join(out, '_routes.json'),
+  JSON.stringify({
+    version: 1,
+    include: ['/api/whatsapp', '/api/cotizaciones', '/api/hub/*'],
+    exclude: [],
+  }),
+);
+console.log(files.length + ' archivos del portafolio y SYNPLA Hub preparados en dist/site');
