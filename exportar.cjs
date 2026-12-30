@@ -3,7 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8');
 const asset = (_, name) => {
-  const mime = name.endsWith('.woff2') ? 'font/woff2' : 'image/svg+xml';
+  const types = {'.woff2': 'font/woff2', '.webp': 'image/webp', '.svg': 'image/svg+xml'};
+  const mime = types[path.extname(name)];
   return (
     'data:' + mime + ';base64,' + fs.readFileSync(path.join(__dirname, name)).toString('base64')
   );
@@ -18,7 +19,7 @@ const html = read('index.html')
       read('style.css') +
       '</style>',
   )
-  .replace(/(assets\/[\w-]+\.(?:svg|woff2))/g, asset)
+  .replace(/(assets\/[\w/-]+\.(?:svg|woff2|webp))/g, asset)
   .replace(
     /<script src="([\w-]+\.js)"><\/script>/g,
     (_, name) => '<script>\n' + read(name).replace(/<\/script/gi, '<\\/script') + '\n</script>',

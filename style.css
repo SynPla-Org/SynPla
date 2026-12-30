@@ -774,151 +774,23 @@ figcaption {
   font-size: 14px;
   margin-top: 32px;
 }
-.eco {
-  background: linear-gradient(130deg, #ffc585, #fa9264);
+/* Capturas reales de proyectos: la imagen llena la portada y se acerca al pasar el cursor */
+.shot-cover {
+  background: #0c0c0f;
 }
-.bag,
-.folio {
-  display: block;
-  width: 72%;
-  left: 14%;
-  padding: 4cqw 5cqw;
-  background: white;
-}
-/* Portafolio de diseñadora: carpeta translúcida con piezas que asoman */
-.folio-cover {
-  background: linear-gradient(135deg, #f8dce9, #b79cf3);
-}
-.folio {
-  background: #fffaf7;
-  padding-bottom: 0;
-  color: #2a1730;
-}
-.folio-nav {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  font-size: 1.9cqw;
-  color: #6b5a66;
-}
-.folio-nav strong {
-  font-size: 3.6cqw;
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  color: #2a1730;
-}
-.folder {
-  position: relative;
-  display: block;
-  height: 39cqw;
-  margin-top: 2cqw;
-}
-.sheet {
+.shot {
   position: absolute;
-  bottom: 9cqw;
-  width: 19cqw;
-  height: 21cqw;
-  border-radius: 1.2cqw;
-  box-shadow: 0 1cqw 2.4cqw #2a173026;
-  transition: transform 0.6s var(--ease);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s var(--ease);
 }
-.s1 {
-  left: 5cqw;
-  background: linear-gradient(160deg, #ffb38e, #ef5f7b);
-  transform: rotate(-8deg);
+.cover:hover .shot {
+  transform: scale(1.04);
 }
-.s2 {
-  left: 19cqw;
-  z-index: 1;
-  background: linear-gradient(160deg, #a3d6ff, #5a6cf0);
-  transform: rotate(3deg);
-}
-.s3 {
-  left: 33cqw;
-  background: linear-gradient(160deg, #ffe48a, #79cd9a);
-  transform: rotate(10deg);
-}
-.cover:hover .s1 {
-  transform: rotate(-13deg) translate(-1cqw, -2.4cqw);
-}
-.cover:hover .s2 {
-  transform: rotate(1deg) translateY(-3.4cqw);
-}
-.cover:hover .s3 {
-  transform: rotate(15deg) translate(1cqw, -2.4cqw);
-}
-.pocket {
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 2;
-  height: 18cqw;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 0 3cqw;
-  border: 1px solid #fff;
-  border-bottom: 0;
-  border-radius: 1.6cqw 1.6cqw 0 0;
-  background: #ffffff99;
-  backdrop-filter: blur(1.4cqw);
-  -webkit-backdrop-filter: blur(1.4cqw);
-}
-.pocket b {
-  font-size: 5cqw;
-  letter-spacing: -0.06em;
-  line-height: 1;
-}
-.pocket small {
-  font-size: 1.6cqw;
-  color: #6b5a66;
-}
-.bag {
-  color: #153d30;
-  background: #fffdf3;
-}
-.bag-logo,
-.product,
-.checkout {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.bag-logo {
-  border-bottom: 1px solid #ced8c9;
-  font-size: 4cqw;
-  font-weight: 800;
-  letter-spacing: -0.06em;
-  padding-bottom: 1.5cqw;
-}
-.product {
-  justify-content: flex-start;
-  gap: 4cqw;
-  padding: 3cqw 0;
-}
-.product svg {
-  width: 21cqw;
-  background: #e9f3df;
-  border-radius: 1.6cqw;
-}
-.product b {
-  font-size: 3cqw;
-  display: block;
-  margin-bottom: 2cqw;
-  letter-spacing: -0.04em;
-}
-.product span span {
-  display: inline-block;
-  border: 1px solid #a3b7ae;
-  border-radius: 3cqw;
-  padding: 0.7cqw 2cqw;
-}
-.checkout {
-  background: #164733;
-  color: white;
-  justify-content: center;
-  font-size: 2.1cqw;
-  border-radius: 5cqw;
-  padding: 1.8cqw;
+.gallery .link + .link {
+  margin-left: 22px;
 }
 #servicios {
   display: grid;

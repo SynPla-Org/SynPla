@@ -19,6 +19,8 @@ const files = [
   'assets/manrope.woff2',
   'assets/Manrope-LICENSE.txt',
   'assets/synpla.png',
+  'assets/proyectos/pilecola.webp',
+  'assets/proyectos/portafolio-diseno.webp',
   'robots.txt',
   'sitemap.xml',
 ];
