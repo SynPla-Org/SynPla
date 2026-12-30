@@ -8,7 +8,13 @@ Abre `index.html` en el navegador para consultar el portafolio sin instalación.
 
 La rama de producción es `main` de [SynPla-Org/SynPla](https://github.com/SynPla-Org/SynPla). Cada push a esa rama activa [el flujo de Cloudflare Pages](https://github.com/SynPla-Org/SynPla/actions/workflows/pages.yml). Para trabajar en equipo, creen una rama, revisen la vista local y fusionen el cambio a main. También pueden iniciar el flujo manualmente desde Actions.
 
-Usa Node 24. Instala las dependencias con `npm ci --ignore-scripts`. Ejecuta `npm run check`, `npm test` y `npm run build` para comprobar los tipos, las rutas y el código y generar `dist/site/`. Incluye nuevos recursos públicos en la lista de archivos de build.cjs. El HTML autónomo del portafolio se genera por separado con `node exportar.cjs`.
+Usa Node 24, la versión fijada en `.nvmrc` (`nvm use`). Instala las dependencias con `npm ci --ignore-scripts`. Ejecuta `npm run format:check`, `npm run check`, `npm test` y `npm run build` para comprobar el formato, los tipos, las rutas y el código y generar `dist/site/`. La compilación también crea la versión en inglés en `dist/site/en/`. Incluye nuevos recursos públicos en la lista de archivos de build.cjs. El HTML autónomo del portafolio se genera por separado con `node exportar.cjs`.
+
+Las cabeceras de seguridad se definen en `_headers`. Cloudflare combina los valores cuando una ruta coincide con varias reglas, así que cada cabecera se declara en una sola regla. El portafolio no admite estilos ni scripts en línea: usa `style.css` y archivos `.js`. Si agregas un recurso externo, amplía la `Content-Security-Policy` correspondiente.
+
+## Formato
+
+El código se formatea con Prettier (`.prettierrc.json`). Antes de abrir un cambio, ejecuta `npm run format`. El flujo de publicación falla si `npm run format:check` encuentra diferencias. Los HTML quedan fuera porque su espaciado afecta a los textos bilingües y a las comprobaciones de build.cjs. `.gitattributes` fija los finales de línea en LF para que Windows y macOS produzcan el mismo resultado.
 
 El entorno de GitHub `production` está limitado a main. Usa los secretos `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` de ese entorno. Para renovar el acceso, usa un token con permiso de edición de Cloudflare Pages en la cuenta de SYNPLA. Nunca pegues el valor en el código, las incidencias o los registros. Para revertir una entrega, revierte el commit en main y comprueba el despliegue en Actions.
 
@@ -22,7 +28,7 @@ El flujo lee la web pública y compara los proyectos y servicios con un document
 
 La primera apertura de WhatsApp o el primer registro de una solicitud asigna el siguiente asesor. Una cookie de 30 días conserva el turno en ese navegador. Al abrir WhatsApp, la función de reparto solo recibe una solicitud vacía y devuelve el número del asesor. El navegador prepara el mensaje y el visitante decide si lo envía en WhatsApp. Abrir el chat no crea una fila en el CRM.
 
-En Cloudflare Pages, producción utiliza la vinculación D1 `WA_DB` y el secreto `WA_NUMBERS` con dos números peruanos separados por una coma, con código de país y sin signos ni espacios. Mantén el mismo orden de asesores en el flujo privado. Para preparar una base nueva, ejecuta `schema.sql` una vez. Las pruebas locales se ejecutan con Node 24 y `node --test tests/*.test.mjs` y usan datos ficticios.
+En Cloudflare Pages, producción utiliza la vinculación D1 `WA_DB` y el secreto `WA_NUMBERS` con dos números peruanos separados por una coma, con código de país y sin signos ni espacios. Mantén el mismo orden de asesores en el flujo privado. Las funciones crean las tablas de D1 en el primer uso. La única definición del esquema está en `functions/_schema.js`. Para revisar el SQL o preparar una base a mano, usa `npm run --silent db:schema`. `CREATE TABLE IF NOT EXISTS` no modifica tablas existentes: si cambias una columna o una restricción, prepara una migración para la base de producción. Las pruebas locales se ejecutan con Node 24 y `npm test` y usan datos ficticios.
 
 ## Registro opcional de cotizaciones
 
@@ -89,8 +95,8 @@ El historial permite filtrar por fecha, tipo y texto, incluir anulaciones y desc
 ## Edición
 
 - En `config.js` se definen la organización, los perfiles y el correo comercial. Usa solo datos públicos. Un correo válido activa el enlace de contacto y el botón que abre el cliente de correo. Si está vacío, el visitante puede copiar, descargar o compartir el resumen si el dispositivo lo permite.
-- En `index.html` se editan los textos en español. Cada atributo `data-en` contiene la traducción de su elemento. Para añadir un proyecto, duplica un artículo de la galería con el mismo tipo, actualiza título, autoría, enlaces, etiquetas accesibles y vista ilustrativa. Usa `business` para encargos y `public` para aplicaciones y proyectos académicos.
-- Los estilos están en `style.css`. La navegación y los formularios están en `app.js`. La figura interactiva se dibuja en `sculpture.js`.
+- En `index.html` se editan los textos en español. Cada atributo `data-en` contiene la traducción de su elemento, que solo puede contener texto. Las etiquetas `<meta>` y `<link>` del encabezado usan `data-en-content` y `data-en-href`. La compilación genera `/en/` con esas traducciones para que los buscadores la indexen. Si agregas una página pública, añádela a `sitemap.xml`. Para añadir un proyecto, duplica un artículo de la galería con el mismo tipo, actualiza título, autoría, enlaces, etiquetas accesibles y vista ilustrativa. Usa `business` para encargos y `public` para aplicaciones y proyectos académicos.
+- Los estilos están en `style.css`. La navegación, los formularios y las animaciones de acordeones, ventanas y filtros están en `app.js`. Las animaciones respetan la preferencia de movimiento reducido del sistema. La figura interactiva se dibuja en `sculpture.js`.
 - Los recursos locales y la licencia de la tipografía Manrope se encuentran en `assets/`.
 
 ## Entrega

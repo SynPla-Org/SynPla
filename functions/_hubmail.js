@@ -1,12 +1,6 @@
-import {accountsSchema,configuration,validEmail} from './_hubaccounts.js';
+import {configuration,validEmail} from './_hubaccounts.js';
 
 const minute = 60000;
-const mailSchema = `CREATE TABLE IF NOT EXISTS hub_mail (
-  id TEXT PRIMARY KEY REFERENCES hub_clients(id) ON DELETE CASCADE,
-  owner_sub TEXT NOT NULL, partner_sub TEXT, service TEXT NOT NULL,
-  advisor INTEGER NOT NULL, created INTEGER NOT NULL,
-  state TEXT NOT NULL DEFAULT 'pending', claimed_at INTEGER
-)`;
 // Una única dirección por campo. El flujo de correo nunca acepta listas ni nombres para mostrar.
 export const mailbox = value => validEmail(value) && /^[a-z0-9._%+-]+@[a-z0-9.-]+$/i.test(value);
 
@@ -29,9 +23,6 @@ export function reserveMail(env,{id,attempt,tipo}) {
   const db=env.WA_DB;
   const [partner,owner]=config.emails;
   return [
-    db.prepare(accountsSchema),
-    db.prepare(mailSchema),
-    db.prepare("CREATE INDEX IF NOT EXISTS hub_mail_pending ON hub_mail(created) WHERE state='pending'"),
     db.prepare(`INSERT INTO hub_mail(id,owner_sub,partner_sub,service,advisor,created)
       SELECT r.id,o.subject,p.subject,?,r.advisor,r.created FROM crm_requests r
       JOIN hub_accounts o ON o.advisor=1 AND o.revoked=0 AND o.email=?
@@ -72,9 +63,8 @@ async function deliverOne(env,preferredId) {
       ORDER BY (id=?) DESC,created LIMIT 1)
     RETURNING id,owner_sub,partner_sub,service,advisor,created`)
     .bind(Date.now(),preferredId);
-  // El Hub puede abrirse antes de recibir la primera solicitud con avisos activos.
-  const row=preferredId ? await claim.first() :
-    (await db.batch([db.prepare(mailSchema),claim]))[1].results[0];
+  // Quien llama ya aplicó el esquema en su lote (alta de la solicitud o lectura del Hub).
+  const row=await claim.first();
   if (!row) return;
   const [partner,owner]=config.emails;
   const accounts=await db.prepare(`SELECT o.email AS owner,p.email AS partner FROM hub_accounts o

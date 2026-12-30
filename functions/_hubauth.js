@@ -1,6 +1,7 @@
 import {createRemoteJWKSet, jwtVerify} from 'jose';
 import {readJSON} from './_hubdata.js';
-import {accountsSchema,configuration,validEmail} from './_hubaccounts.js';
+import {configuration,validEmail} from './_hubaccounts.js';
+import {batch} from './_schema.js';
 
 const googleKeys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 const sessionCookie = '__Host-synpla-hub';
@@ -33,18 +34,9 @@ const denied = ()=>json(403,{error:'forbidden'});
 const limited = ()=>json(429,{error:'limit'});
 const conflict = ()=>json(409,{error:'conflict'});
 
-const schema = [
-  accountsSchema,
-  'CREATE TABLE IF NOT EXISTS hub_sessions (hash TEXT PRIMARY KEY, subject TEXT NOT NULL, expires INTEGER NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS hub_challenges (nonce TEXT PRIMARY KEY, expires INTEGER NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS hub_requests (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, subject TEXT NOT NULL UNIQUE, expires INTEGER NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS hub_limits (bucket TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires INTEGER NOT NULL)'
-];
-
 async function prepare(db) {
   const now=Date.now();
-  await db.batch([
-    ...schema.map(query=>db.prepare(query)),
+  await batch(db,[
     ...['hub_challenges','hub_limits','hub_requests','hub_sessions'].map(table=>
       db.prepare('DELETE FROM '+table+' WHERE expires<=?').bind(now))
   ]);

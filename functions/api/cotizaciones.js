@@ -1,5 +1,6 @@
 import {advisorCookie, checkRequest, nextAdvisor, reply, savedAdvisor} from '../_contact.js';
-import {configuredCRM,dispatchCRM,hubSchema,readJSON} from '../_hubdata.js';
+import {configuredCRM,dispatchCRM,readJSON} from '../_hubdata.js';
+import {batch} from '../_schema.js';
 import {dispatchMail,reserveMail} from '../_hubmail.js';
 
 const services = new Set([
@@ -57,15 +58,7 @@ async function digests(key, ip, data) {
 async function reserve(env, {id, fingerprint, source, saved, attempt, now, data, payload}) {
   const db=env.WA_DB;
   const sql = (statement,...args) => args.length ? db.prepare(statement).bind(...args) : db.prepare(statement);
-  const result = await db.batch([
-    ...hubSchema(db),
-    sql(`CREATE TABLE IF NOT EXISTS rotation (
-      id INTEGER PRIMARY KEY CHECK (id = 1), advisor INTEGER NOT NULL CHECK (advisor IN (0,1)))`),
-    sql(`CREATE TABLE IF NOT EXISTS crm_requests (
-      id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, created INTEGER NOT NULL,
-      advisor INTEGER CHECK (advisor IN (0,1)), attempt TEXT NOT NULL,
-      locked_until INTEGER NOT NULL, confirmed INTEGER NOT NULL DEFAULT 0)`),
-    sql('CREATE TABLE IF NOT EXISTS crm_attempts (source TEXT NOT NULL, created INTEGER NOT NULL)'),
+  const result = await batch(db,[
     sql('DELETE FROM crm_requests WHERE created <= ?', now-day),
     sql('DELETE FROM crm_attempts WHERE created <= ?', now-hour),
     sql(`INSERT INTO crm_requests (id,fingerprint,created,advisor,attempt,locked_until)

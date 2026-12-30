@@ -7,8 +7,7 @@ import {exportJWK,generateKeyPair,SignJWT} from 'jose';
 import {eventMode,onRequest} from '../functions/api/hub/digest.js';
 import {backupDaily,sendDaily} from '../functions/_digest.js';
 import {accountsSchema} from '../functions/_hubaccounts.js';
-import {hubSchema} from '../functions/_hubdata.js';
-import {projectSchema} from '../functions/_projects.js';
+import {schema} from '../functions/_schema.js';
 
 const issuer='https://token.actions.githubusercontent.com';
 const audience='https://synpla.pages.dev/api/hub/digest';
@@ -83,7 +82,7 @@ function setup(t) {
   };
 
   function client(advisor=1,followUp=day,stage='new') {
-    for(const sql of [...hubSchema(env.WA_DB),prepare(projectSchema)]) sql.execute();
+    for(const sql of schema) db.exec(sql);
     const id=randomUUID();
     db.prepare("INSERT INTO hub_clients(id,name,phone,service,budget,detail,advisor,stage,followUp,nextAction,createdAt) "+
       "VALUES(?,'Cliente privado','+12025550123','Servicio privado','S/ 500','Objetivo privado',?,?,?,'Llamar',?)")

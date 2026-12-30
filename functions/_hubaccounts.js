@@ -1,4 +1,4 @@
-export const accountsSchema = 'CREATE TABLE IF NOT EXISTS hub_accounts (advisor INTEGER PRIMARY KEY CHECK(advisor IN (0,1)), email TEXT NOT NULL UNIQUE, subject TEXT NOT NULL UNIQUE, revoked INTEGER NOT NULL DEFAULT 0)';
+export {accountsSchema} from './_schema.js';
 const emailPattern = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/;
 export const validEmail = email => typeof email === 'string' && email.length <= 254 && emailPattern.test(email);
 

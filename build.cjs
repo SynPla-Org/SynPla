@@ -2,11 +2,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
+const {english} = require('./scripts/english.cjs');
 const root = __dirname;
 const out = path.join(root,'dist','site');
 const files = ['index.html','style.css','config.js','app.js','whatsapp.js','sculpture.js',
   'assets/logo.svg','assets/logo-navy.svg','assets/catalogo.svg','assets/favicon.svg',
-  'assets/manrope.woff2','assets/Manrope-LICENSE.txt','assets/synpla.png'];
+  'assets/manrope.woff2','assets/Manrope-LICENSE.txt','assets/synpla.png','robots.txt','sitemap.xml'];
 const html = fs.readFileSync(path.join(root,'index.html'),'utf8');
 for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   const ref = match[1];
@@ -22,6 +23,8 @@ for (const name of files) {
   if (!info.isFile() || !info.size) throw Error('Archivo inválido '+name);
   if (name.endsWith('.js')) execFileSync(process.execPath,['--check',file],{stdio:'inherit'});
 }
+// La versión en inglés se valida antes de tocar la compilación anterior.
+const englishHtml = english(html);
 // Preparar el Hub en memoria antes de reemplazar la última compilación.
 const hubOut = path.join(out,'hub');
 const {outputFiles} = require('esbuild').buildSync({
@@ -46,7 +49,9 @@ for (const name of files) {
 fs.mkdirSync(hubOut,{recursive:true});
 for (const file of outputFiles) fs.writeFileSync(file.path,file.contents);
 fs.writeFileSync(path.join(hubOut,'index.html'),hubHtml);
-fs.copyFileSync(path.join(root,'hub','headers.txt'),path.join(out,'_headers'));
+fs.mkdirSync(path.join(out,'en'),{recursive:true});
+fs.writeFileSync(path.join(out,'en','index.html'),englishHtml);
+fs.copyFileSync(path.join(root,'_headers'),path.join(out,'_headers'));
 fs.writeFileSync(path.join(out,'_routes.json'), JSON.stringify({
   version:1, include:['/api/whatsapp','/api/cotizaciones','/api/hub/*'], exclude:[]
 }));

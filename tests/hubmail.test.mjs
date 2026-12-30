@@ -253,7 +253,8 @@ test('La prueba solo llega al administrador, no crea ventas y comparte el límit
   assert.deepEqual(payload,{owner,partner:'',tipo:'Sistema empresarial',asesor:'Darío',
     fecha:'31/12/2025 23:15',seguimiento:'03/01/2026',prueba:true});
   assert.equal(sheets.length,0);
-  assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name IN ('hub_clients','hub_quotes','hub_mail')").get(),undefined);
+  for (const table of ['hub_clients','hub_quotes','hub_mail'])
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,0);
   now+=599999;
   assert.equal((await probe()).status,429);
   now++;

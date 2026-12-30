@@ -1,11 +1,6 @@
-import {accountsSchema} from './_hubaccounts.js';
 import {mailConfiguration,mailbox} from './_hubmail.js';
-import {hubSchema} from './_hubdata.js';
-import {projectSchema} from './_projects.js';
+import {batch,ensureSchema} from './_schema.js';
 
-export const digestSchema = `CREATE TABLE IF NOT EXISTS hub_digests (
-  day TEXT PRIMARY KEY, state TEXT NOT NULL, created INTEGER NOT NULL
-)`;
 const local = now=>new Date(now-5*3600000).toISOString();
 const iso = now=>local(now).slice(0,10);
 
@@ -22,8 +17,7 @@ export async function sendDaily(env,prueba=false,now=Date.now()){
   const key=prueba?'test-'+date:date;
   if(!prueba && local(now).slice(11,16)<'08:15')return 'early';
   const [partner,owner]=config.emails;
-  const result=await db.batch([
-    ...hubSchema(db),db.prepare(projectSchema),db.prepare(accountsSchema),db.prepare(digestSchema),
+  const result=await batch(db,[
     db.prepare(`SELECT o.email AS owner, p.email AS partner FROM hub_accounts o
       LEFT JOIN hub_accounts p ON p.advisor=0 AND p.revoked=0 AND (? IS NULL OR p.email=?)
       WHERE o.advisor=1 AND o.revoked=0 AND o.email=?`).bind(partner,partner,owner),
@@ -67,7 +61,7 @@ export function backupDaily(ctx){
   if (!ctx.waitUntil || !connection(ctx.env) || hour<'09:30' || hour>='12:00')return;
   const db=ctx.env.WA_DB;
   ctx.waitUntil((async()=>{
-    await db.prepare(digestSchema).run();
+    await ensureSchema(db);
     const seen=await db.prepare('SELECT day FROM hub_digests WHERE day=?').bind(iso(now)).first();
     if(!seen)await sendDaily(ctx.env,false,now);
   })().catch(()=>{}));

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /hub/
+Disallow: /api/
+
+Sitemap: https://synpla.pages.dev/sitemap.xml

@@ -1,5 +1,6 @@
 // Solo asignamos un turno. Los datos de la consulta nunca se envían a esta función.
 import {advisorCookie, checkRequest, nextAdvisor, reply, savedAdvisor} from '../_contact.js';
+import {ensureSchema} from '../_schema.js';
 
 export async function onRequest({request, env}) {
   const error = checkRequest(request);
@@ -12,6 +13,8 @@ export async function onRequest({request, env}) {
   const saved = savedAdvisor(request);
   if (saved !== null) return reply(200, {phone:phones[saved]});
   try {
+    // En una base nueva crea la tabla de turnos antes del primer reparto.
+    await ensureSchema(env.WA_DB);
     // Una única escritura atómica permite alternar incluso con clics simultáneos.
     const row = await env.WA_DB.prepare(nextAdvisor()).first();
     if (row?.advisor !== 0 && row?.advisor !== 1) return reply(503, {error:'unavailable'});

@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {readFileSync} from 'node:fs';
 import {onRequest} from '../functions/api/whatsapp.js';
+import {schema} from '../functions/_schema.js';
 
 const origin='https://synpla.pages.dev';
 const db=new DatabaseSync(':memory:');
-db.exec(readFileSync(new URL('../schema.sql', import.meta.url),'utf8'));
+for (const sql of schema) db.exec(sql);
 const makeEnv=()=>({
   WA_NUMBERS:'51900000001,51900000002',
-  WA_DB:{prepare:sql=>({first:async()=>db.prepare(sql).get()})}
+  WA_DB:{prepare:sql=>({first:async()=>db.prepare(sql).get(),execute:()=>db.prepare(sql).run()}),
+    batch:async statements=>statements.map(s=>s.execute())}
 });
 function route(cookie='',method='POST',from=origin,env=makeEnv()){
   return onRequest({env,request:new Request(origin+'/api/whatsapp',{

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,randomUUID} from 'node:crypto';
-import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {onRequest as auth} from '../functions/api/hub/auth.js';
 import {onRequest as data} from '../functions/api/hub/data.js';
 import {onRequest as lead} from '../functions/api/cotizaciones.js';
+import {schema} from '../functions/_schema.js';
 
 const origin='https://synpla.pages.dev';
 const client=()=>({id:randomUUID(),name:'Empresa de prueba',phone:'',service:'Web',
@@ -99,7 +99,7 @@ test('Crea y edita clientes sin sobrescribir versiones nuevas ni aceptar metadat
 
 test('Numeración correlativa en servidor, importes en céntimos y cotizaciones vinculadas',async t=>{
   const {db,save}=await setup(t);
-  db.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
+  for (const sql of schema) db.exec(sql);
   const customer=client();
   assert.equal((await save('quote',quote(customer.id))).status,400);
   await save('client',customer);

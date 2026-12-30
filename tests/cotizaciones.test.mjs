@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {onRequest} from '../functions/api/cotizaciones.js';
 import {onRequest as whatsapp} from '../functions/api/whatsapp.js';
+import {schema} from '../functions/_schema.js';
 
 const origin = 'https://synpla.pages.dev';
 const webhook = 'https://cloud.activepieces.com/api/v1/webhooks/demo';
@@ -91,7 +92,7 @@ test('Crea el esquema, envía solo datos autorizados y calcula las fechas de Lim
 
 test('Mantiene el turno entre WhatsApp y CRM en ambos sentidos sin alternar sesiones existentes',async t=>{
   const {db,route,payload} = setup(t);
-  db.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
+  for (const sql of schema) db.exec(sql);
   const contact = await route({},{chat:true});
   const res = await route({},{headers:{Cookie:cookie(contact)}});
   assert.equal(payload().asesor,0);
@@ -226,7 +227,7 @@ test('Detiene los reintentos a los cinco fallos sin perder el original',async t=
 
 test('Si el lote D1 falla no confirma, no consume turno ni envía a Sheets',async t=>{
   const {route,mock,db} = setup(t);
-  db.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
+  for (const sql of schema) db.exec(sql);
   db.exec("CREATE TRIGGER fail BEFORE INSERT ON crm_outbox BEGIN SELECT RAISE(ABORT,'error'); END");
   const id=makeId();
   const res=await route({id});

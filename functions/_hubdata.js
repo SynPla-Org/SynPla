@@ -1,35 +1,6 @@
 import {reply} from './_contact.js';
-import {acceptedProject,projectFields,projectSchema,readProjects} from './_projects.js';
-
-// La tabla complementaria funciona también sobre cotizaciones ya registradas en D1.
-export const termsSchema = `CREATE TABLE IF NOT EXISTS hub_quote_terms (
-  quoteId TEXT PRIMARY KEY REFERENCES hub_quotes(id), terms TEXT NOT NULL
-)`;
-
-export function hubSchema(db) {
-  return [
-    db.prepare(`CREATE TABLE IF NOT EXISTS hub_clients (
-  id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL, service TEXT NOT NULL,
-  budget TEXT NOT NULL, detail TEXT NOT NULL, advisor INTEGER NOT NULL CHECK(advisor IN (0,1)),
-  stage TEXT NOT NULL CHECK(stage IN ('new','contacted','quoted','negotiation','won','lost')),
-  followUp TEXT NOT NULL, nextAction TEXT NOT NULL, createdAt TEXT NOT NULL,
-  version INTEGER NOT NULL DEFAULT 1, intake_hash TEXT, intake_advisor INTEGER
-)`),
-    db.prepare(`CREATE TABLE IF NOT EXISTS hub_quotes (
-  seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE,
-  clientId TEXT NOT NULL REFERENCES hub_clients(id), title TEXT NOT NULL,
-  description TEXT NOT NULL, currency TEXT NOT NULL CHECK(currency IN ('PEN','USD')),
-  cents INTEGER NOT NULL CHECK(cents BETWEEN 1 AND 9999999999),
-  status TEXT NOT NULL CHECK(status IN ('draft','sent','accepted','rejected')),
-  validUntil TEXT NOT NULL, createdAt TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1
-)`),
-    db.prepare(`CREATE TABLE IF NOT EXISTS crm_outbox (
-  id TEXT PRIMARY KEY REFERENCES hub_clients(id), payload TEXT NOT NULL,
-  advisor INTEGER NOT NULL, created INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
-  next_try INTEGER NOT NULL DEFAULT 0
-)`)
-  ];
-}
+import {acceptedProject,projectFields,readProjects} from './_projects.js';
+import {batch as run} from './_schema.js';
 
 // El límite se aplica al flujo real incluso si no se declara Content-Length.
 export async function readJSON(request, maxBytes) {
@@ -129,8 +100,8 @@ function writeStatement(db,{kind,id,version,fields}) {
 
 // Una sola transacción para comprobar versión, aplicar el cambio y devolver la vista resultante.
 export async function hubData(db, change) {
-  const batch = [...hubSchema(db),db.prepare(projectSchema),db.prepare(termsSchema)];
-  const writeIndex = batch.length;
+  const batch = [];
+  const writeIndex = 0;
   if (change) batch.push(writeStatement(db,change));
   if (change?.kind==='quote') {
     const {id,version,fields,terms} = change;
@@ -150,7 +121,7 @@ export async function hubData(db, change) {
       FROM hub_quotes q LEFT JOIN hub_quote_terms t ON t.quoteId=q.id ORDER BY seq DESC`),
     db.prepare(readProjects)
   );
-  const results = await db.batch(batch);
+  const results = await run(db,batch);
   const clients = results.at(-3).results;
   const quotes = results.at(-2).results.map(({terms,...q})=>terms ? {...q,terms} : q);
   const projects = results.at(-1).results.map(p=>({...p,tasks:JSON.parse(p.tasks)}));

@@ -1,41 +1,5 @@
 import {reply} from './_contact.js';
-import {hubSchema} from './_hubdata.js';
-import {projectSchema} from './_projects.js';
-
-// Cada revisión del plan es inmutable. Los movimientos conservan la revisión
-// vigente al registrarse aunque después cambien el presupuesto o el reparto.
-export const financeSchema = [
-  `CREATE TABLE IF NOT EXISTS hub_finance_plans (
-    projectId TEXT NOT NULL REFERENCES hub_projects(id),
-    version INTEGER NOT NULL CHECK(version>0),
-    currency TEXT NOT NULL CHECK(currency IN ('PEN','USD')),
-    budget INTEGER CHECK(budget BETWEEN 0 AND 9999999999),
-    darioBps INTEGER, companyBps INTEGER,
-    author INTEGER NOT NULL CHECK(author IN (0,1)), createdAt TEXT NOT NULL,
-    CHECK ((darioBps IS NULL AND companyBps IS NULL) OR
-      (typeof(darioBps)='integer' AND typeof(companyBps)='integer'
-      AND darioBps>=0 AND companyBps>=0 AND darioBps+companyBps<=10000)),
-    PRIMARY KEY (projectId,version)
-  )`,
-  `CREATE TABLE IF NOT EXISTS hub_finance_entries (
-    id TEXT PRIMARY KEY, projectId TEXT, planVersion INTEGER,
-    currency TEXT NOT NULL CHECK(currency IN ('PEN','USD')),
-    kind TEXT NOT NULL CHECK(kind IN ('advance','income','expense','payout','refund')),
-    cents INTEGER NOT NULL CHECK(cents BETWEEN 1 AND 9999999999),
-    date TEXT NOT NULL, note TEXT NOT NULL,
-    party TEXT NOT NULL CHECK(party IN ('company','dario','ian')),
-    author INTEGER NOT NULL CHECK(author IN (0,1)), createdAt TEXT NOT NULL,
-    voidedAt TEXT NOT NULL DEFAULT '', voidedBy INTEGER CHECK(voidedBy IN (0,1)),
-    FOREIGN KEY (projectId,planVersion) REFERENCES hub_finance_plans(projectId,version),
-    CHECK ((projectId IS NULL)=(planVersion IS NULL)),
-    CHECK (projectId IS NOT NULL OR (kind IN ('income','expense') AND party='company')),
-    CHECK (kind='expense' OR (kind='payout' AND party<>'company')
-      OR (kind IN ('advance','income','refund') AND party='company')),
-    CHECK ((voidedAt='')=(voidedBy IS NULL))
-  )`,
-  `CREATE INDEX IF NOT EXISTS hub_finance_active ON hub_finance_entries(projectId,currency)
-    WHERE voidedAt=''`
-];
+import {batch as run} from './_schema.js';
 
 const uuid=value=>typeof value==='string' &&
   /^[a-f\d]{8}-[a-f\d]{4}-[1-8][a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(value);
@@ -139,7 +103,7 @@ function conflict(change,author,plans,entries) {
 // D1 ejecuta el cambio y ambas lecturas en un lote transaccional. Cada respuesta
 // refleja el mismo instante, incluso si los dos asesores editan a la vez.
 export async function financeData(db,change,author,now) {
-  const batch=[...hubSchema(db),db.prepare(projectSchema),...financeSchema.map(sql=>db.prepare(sql))];
+  const batch=[];
   if (change) batch.push(write(db,change,author,new Date(now).toISOString()));
   batch.push(
     db.prepare(`SELECT projectId,currency,budget,darioBps,companyBps,version FROM hub_finance_plans p
@@ -148,7 +112,7 @@ export async function financeData(db,change,author,now) {
     db.prepare(`SELECT id,COALESCE(projectId,'') AS projectId,currency,kind,cents,date,note,party,
       author,createdAt,voidedAt,voidedBy FROM hub_finance_entries ORDER BY date DESC,createdAt DESC,id`)
   );
-  const results=await db.batch(batch);
+  const results=await run(db,batch);
   const plans=results.at(-2).results, entries=results.at(-1).results;
   if (change && !results.at(-3).results.length) {
     const error=conflict(change,author,plans,entries);

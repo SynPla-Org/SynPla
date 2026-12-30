@@ -5,6 +5,6 @@ window.estudio = {
   githubOrganizacion: "SynPla-Org",
   equipo: [
     { nombre: "Felakz", github: "Felakz", linkedin: "" },
-    { nombre: "Ian Bazan", github: "ianbazan", linkedin: "" }
+    { nombre: "Ian Bazán", github: "ianbazan", linkedin: "" }
   ]
 };

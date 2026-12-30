@@ -1,6 +1,48 @@
 (() => {
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],config=window.estudio;
-let en=false;
+// La versión /en/ se genera en la compilación con lang="en" y los textos ya traducidos.
+let en=document.documentElement.lang==='en';
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const ease='cubic-bezier(.22,.8,.24,1)';
+
+// Acordeones con altura animada. Sin animación disponible, el details nativo sigue funcionando.
+function smooth(details){
+  const summary=details.querySelector('summary');
+  let motion=null;
+  summary.addEventListener('click',event=>{
+    if(calm.matches||!details.animate)return;
+    event.preventDefault();
+    const opening=!details.open||details.classList.contains('closing');
+    const start=details.offsetHeight,edge=start-details.clientHeight;
+    motion?.cancel();
+    details.style.overflow='hidden';
+    details.classList.toggle('closing',!opening);
+    if(opening)details.open=true;
+    const end=opening?details.scrollHeight+edge:summary.offsetHeight+edge;
+    motion=details.animate({height:[start+'px',end+'px']},{duration:opening?480:360,easing:ease});
+    if(opening)for(const child of details.children)if(child!==summary)child.animate(
+      [{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],
+      {duration:420,delay:80,easing:ease,fill:'backwards'});
+    motion.onfinish=()=>{
+      motion=null;
+      if(!opening)details.open=false;
+      details.classList.remove('closing');
+      details.style.overflow='';
+    };
+  });
+}
+all('.catalog details,#callback').forEach(smooth);
+
+// Las ventanas salen con una animación breve antes de cerrarse de verdad.
+function dismiss(dialog){
+  if(!dialog.open||dialog.classList.contains('closing'))return;
+  if(calm.matches)return dialog.close();
+  dialog.classList.add('closing');
+  const done=()=>{clearTimeout(timer);dialog.removeEventListener('animationend',finish);dialog.classList.remove('closing');dialog.close()};
+  const finish=e=>{if(e.target===dialog)done()};
+  const timer=setTimeout(done,400);
+  dialog.addEventListener('animationend',finish);
+}
 
 function social(el,kind,user){
   const id=(user||'').trim();
@@ -24,7 +66,13 @@ if (/^[\w-]+$/.test(config.githubOrganizacion)) {
 const buttons=all('[data-filter]');
 buttons.forEach(btn=>btn.onclick=()=>{
   buttons.forEach(other=>other.setAttribute('aria-pressed',String(other===btn)));
-  all('[data-kind]').forEach(card=>card.hidden=btn.dataset.filter!=='all' && card.dataset.kind!==btn.dataset.filter);
+  let order=0;
+  all('[data-kind]').forEach(card=>{
+    card.hidden=btn.dataset.filter!=='all' && card.dataset.kind!==btn.dataset.filter;
+    if(!card.hidden&&!calm.matches&&card.animate)card.animate(
+      [{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],
+      {duration:480,delay:order++*45,easing:ease,fill:'backwards'});
+  });
 });
 const delivered=$('#delivered');
 function simulate(){
@@ -57,7 +105,11 @@ function translate(){
   });
 }
 translate();
-$('#lang').onclick=()=>{const index=$('select').selectedIndex;en=!en;translate();$('select').selectedIndex=index};
+$('#lang').onclick=()=>{
+  const index=$('select').selectedIndex;en=!en;translate();$('select').selectedIndex=index;
+  if(/^\/(en\/)?(index\.html)?$/.test(location.pathname)&&location.protocol==='https:')
+    history.replaceState(null,'',(en?'/en/':'/')+location.hash);
+};
 function menu(open){
   $('#menu').classList.toggle('open',open);
   $('#toggle').setAttribute('aria-expanded',String(open));$('#toggle').textContent=open?'×':'☰';
@@ -76,12 +128,13 @@ all('[data-modal]').forEach(b=>b.onclick=()=>{
 });
 all('dialog').forEach(d=>{
   d.querySelectorAll('button.close,a[href="#contacto"]').forEach(el=>el.onclick=()=>{
-    if(el.matches('a'))$('select').selectedIndex=d.id==='case1'?0:d.id==='clinic'?2:1;
-    d.close();
+    if(el.matches('a'))$('select').selectedIndex=d.id==='case1'?0:d.id==='folio'?2:1;
+    dismiss(d);
   });
+  d.addEventListener('cancel',e=>{e.preventDefault();dismiss(d)});
   d.onclick=e=>{if(e.target===d){
     const r=d.getBoundingClientRect();
-    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss(d);
   }};
 });
 let url='';

@@ -1,6 +1,6 @@
 @font-face{font-family:Manrope;src:url('assets/manrope.woff2') format('woff2');font-style:normal;font-weight:200 800;font-display:swap}
 *{box-sizing:border-box}
-:root{--blue:#254eff;--ink:#080e26;--muted:#4f566c;--line:#dcdde2;--paper:#fcfcfe}
+:root{--ease:cubic-bezier(.22,.8,.24,1);--blue:#254eff;--ink:#080e26;--muted:#4f566c;--line:#dcdde2;--paper:#fcfcfe}
 html{scroll-behavior:smooth;scroll-padding-top:20px}
 body{background:var(--paper);color:var(--ink);font:17px/1.5 Manrope,"Segoe UI",Arial,sans-serif;margin:0}
 a,button{cursor:pointer;color:inherit;text-decoration:none;font:inherit}
@@ -17,7 +17,9 @@ nav,.actions,footer,.link{font-size:15px;font-weight:600}
 .actions{gap:26px}
 #lang{font:600 13px monospace}
 #toggle{display:none}
-.pill{display:inline-flex;justify-content:center;gap:22px;border-radius:35px;padding:16px 25px;font-size:16px;font-weight:600;transition:background .2s}
+.pill{display:inline-flex;justify-content:center;gap:22px;border-radius:35px;padding:16px 25px;font-size:16px;font-weight:600;transition:background .25s,transform .35s var(--ease),box-shadow .35s var(--ease)}
+.pill:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px #080e2666}
+.pill:active{transform:translateY(0);transition-duration:.1s}
 .dark{background:var(--ink);color:white}
 .blue{background:var(--blue);color:white}
 .pill:hover{color:white;background:#1535c7}
@@ -40,7 +42,7 @@ h2{font-size:clamp(34px,3.5vw,52px);line-height:1.06}
 .badge,.round{display:flex;align-items:center;justify-content:center;position:absolute;top:5cqw}
 .badge{left:5cqw;background:#ffffffd9;padding:1.2cqw 2.2cqw;font-size:clamp(10px,2cqw,13px);border-radius:32px;letter-spacing:.025em}
 .round{right:5cqw;border-radius:50%;background:white;width:8cqw;height:8cqw;font-size:4.6cqw}
-.mock{position:absolute;top:15cqw;left:9%;width:82%;background:#f6f8fd;border-radius:1.7cqw;box-shadow:0 3cqw 7cqw #0c102c38;display:flex;overflow:hidden;text-align:left;font-size:1.6cqw;transition:transform .4s}
+.mock{position:absolute;top:15cqw;left:9%;width:82%;background:#f6f8fd;border-radius:1.7cqw;box-shadow:0 3cqw 7cqw #0c102c38;display:flex;overflow:hidden;text-align:left;font-size:1.6cqw;transition:transform .6s var(--ease)}
 .cover:hover .mock{transform:translateY(-1.5cqw)}
 .rail{width:24%;background:#181a32;color:white;padding:3cqw 1.8cqw;display:grid;align-content:start;gap:2.8cqw}
 .rail strong{font-size:2.4cqw;margin-bottom:1.4cqw}
@@ -64,8 +66,10 @@ h3{margin:22px 0 9px}
 details{border-top:1px solid var(--line)}
 summary{list-style:none;cursor:pointer;padding:24px 0;display:flex;justify-content:space-between;gap:8px}
 summary::-webkit-details-marker{display:none}
-summary:after{content:'+';font-weight:400;color:var(--blue)}
-details[open] summary:after{content:'−'}
+summary{transition:color .3s}
+summary:hover{color:var(--blue)}
+summary:after{content:'';flex:none;align-self:center;width:.62em;height:.62em;color:var(--blue);background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat;transition:transform .45s var(--ease),background-size .45s var(--ease)}
+details[open]:not(.closing)>summary:after{transform:rotate(180deg);background-size:100% 2px,2px 0}
 details p{max-width:720px;margin-bottom:30px;font-size:19px}
 .team article{padding:clamp(24px,3vw,48px);background:#eff2fa;border-radius:16px}
 .symbol{display:inline-block;color:var(--blue);font-weight:bold;letter-spacing:.01em}
@@ -84,6 +88,14 @@ textarea{resize:vertical}
 footer{height:115px}
 dialog{background:var(--paper);border:0;border-radius:20px;max-width:min(92vw,660px);max-height:90vh;color:var(--ink);padding:clamp(26px,4vw,56px)}
 dialog::backdrop{background:#090c20a8}
+dialog[open]{animation:dialog-in .45s var(--ease)}
+dialog[open]::backdrop{animation:fade .45s var(--ease)}
+dialog.closing{animation:dialog-out .22s ease-in forwards}
+dialog.closing::backdrop{animation:fade-out .22s ease-in forwards}
+@keyframes dialog-in{from{opacity:0;transform:translateY(24px) scale(.97)}}
+@keyframes dialog-out{to{opacity:0;transform:translateY(12px) scale(.98)}}
+@keyframes fade{from{opacity:0}}
+@keyframes fade-out{to{opacity:0}}
 dialog h2{margin:16px 0 25px;font-size:clamp(30px,4vw,48px)}
 dialog h3{font-size:24px}
 dialog p{margin:10px 0}
@@ -121,7 +133,7 @@ canvas:active{cursor:grabbing}
 figcaption{position:absolute;justify-content:center;gap:9px;width:100%;bottom:-22px;font-size:11px;color:#bdd1f6;pointer-events:none}
 #proyectos{border:0;padding-top:54px}
 .filters{display:flex;gap:6px;flex-wrap:wrap}
-.filters button{border-radius:24px;min-height:42px;padding:8px 17px;font-size:14px;font-weight:660;background:#eef1f8;color:#444c66}
+.filters button{border-radius:24px;min-height:42px;padding:8px 17px;font-size:14px;font-weight:660;background:#eef1f8;color:#444c66;transition:background .3s var(--ease),color .3s var(--ease)}
 .filters button:hover{background:#dfe5fa}
 .filters button[aria-pressed=true]{background:var(--ink);color:#fff}
 .gallery{row-gap:48px}
@@ -131,15 +143,24 @@ figcaption{position:absolute;justify-content:center;gap:9px;width:100%;bottom:-2
 .gallery .cover{aspect-ratio:1.68;color:var(--ink)}
 .mock{top:14cqw}
 .caption{font-size:14px;margin-top:32px}
-.clinic{background:linear-gradient(135deg,#c2d8fa,#699deb)}
 .eco{background:linear-gradient(130deg,#ffc585,#fa9264)}
-.calendar,.bag{display:block;width:72%;left:14%;padding:4cqw 5cqw;background:white}
-.calendar>b{font-size:3.6cqw;letter-spacing:-.045em}
-.days{display:grid;grid-template-columns:repeat(5,1fr);place-items:center;background:#f0f3fa;border-radius:1.3cqw;gap:.7cqw;padding:1.6cqw 0;margin:2cqw 0;color:#415773}
-.days strong{padding:.75cqw 1.35cqw;font-size:2.4cqw}
-.days strong:nth-child(8){background:#3861ff;border-radius:1cqw;color:white}
-.slot{display:flex;align-items:center;gap:2cqw;padding:2.1cqw;font-size:1.95cqw;border-bottom:1px solid #dbe4f6}
-.slot b{margin-right:auto;color:#235085}
+.bag,.folio{display:block;width:72%;left:14%;padding:4cqw 5cqw;background:white}
+/* Portafolio de diseñadora: carpeta translúcida con piezas que asoman */
+.folio-cover{background:linear-gradient(135deg,#f8dce9,#b79cf3)}
+.folio{background:#fffaf7;padding-bottom:0;color:#2a1730}
+.folio-nav{display:flex;align-items:baseline;justify-content:space-between;font-size:1.9cqw;color:#6b5a66}
+.folio-nav strong{font-size:3.6cqw;font-weight:800;letter-spacing:-.05em;color:#2a1730}
+.folder{position:relative;display:block;height:39cqw;margin-top:2cqw}
+.sheet{position:absolute;bottom:9cqw;width:19cqw;height:21cqw;border-radius:1.2cqw;box-shadow:0 1cqw 2.4cqw #2a173026;transition:transform .6s var(--ease)}
+.s1{left:5cqw;background:linear-gradient(160deg,#ffb38e,#ef5f7b);transform:rotate(-8deg)}
+.s2{left:19cqw;z-index:1;background:linear-gradient(160deg,#a3d6ff,#5a6cf0);transform:rotate(3deg)}
+.s3{left:33cqw;background:linear-gradient(160deg,#ffe48a,#79cd9a);transform:rotate(10deg)}
+.cover:hover .s1{transform:rotate(-13deg) translate(-1cqw,-2.4cqw)}
+.cover:hover .s2{transform:rotate(1deg) translateY(-3.4cqw)}
+.cover:hover .s3{transform:rotate(15deg) translate(1cqw,-2.4cqw)}
+.pocket{position:absolute;inset:auto 0 0;z-index:2;height:18cqw;display:flex;flex-direction:column;justify-content:center;padding:0 3cqw;border:1px solid #fff;border-bottom:0;border-radius:1.6cqw 1.6cqw 0 0;background:#ffffff99;backdrop-filter:blur(1.4cqw);-webkit-backdrop-filter:blur(1.4cqw)}
+.pocket b{font-size:5cqw;letter-spacing:-.06em;line-height:1}
+.pocket small{font-size:1.6cqw;color:#6b5a66}
 .bag{color:#153d30;background:#fffdf3}
 .bag-logo,.product,.checkout{display:flex;align-items:center;justify-content:space-between}
 .bag-logo{border-bottom:1px solid #ced8c9;font-size:4cqw;font-weight:800;letter-spacing:-.06em;padding-bottom:1.5cqw}
@@ -199,7 +220,7 @@ dialog small{max-width:85%}
  .filters button{padding:6px 9px;font-size:12px}ol{grid-template-columns:1fr}
  .demo{font-size:14px}h2{font-size:31px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after,::backdrop{transition:none!important;animation:none!important}}
 @media(forced-colors:active){em{-webkit-text-fill-color:currentColor}}
 
 .morework{--tint:#e6edff;--icon:#2044b6}
@@ -236,7 +257,7 @@ dialog small{max-width:85%}
 #quoteStatus{font-size:15px}
 #callback{margin-top:16px}
 #callback summary{align-items:center;gap:12px;padding:16px 2px 6px;letter-spacing:-.02em;font-size:17px;font-weight:700;color:#2049c8}
-#callback summary:after{font-size:24px;line-height:1}
+#callback summary:after{width:14px;height:14px}
 #callbackForm{margin-top:10px}
 #callbackPhone{display:block;border:1px solid #a2aec9;margin:7px 0 14px}
 #callback .permission{display:flex;gap:10px;align-items:flex-start;font-weight:550;cursor:pointer}
