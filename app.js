@@ -134,17 +134,6 @@
       if (!el.dataset.es) el.dataset.es = el.textContent;
       el.textContent = el.dataset[en ? 'en' : 'es'];
     });
-    all('.rail span').forEach((el, i) => {
-      if (!el.dataset.es) el.dataset.es = el.textContent;
-      el.textContent = en
-        ? ['▦  Overview', '◫  Orders', '◇  Inventory', '▤  Production', '◎  Quality'][i]
-        : el.dataset.es;
-    });
-    all('.kpis span').forEach((el, i) => {
-      el.firstChild.nodeValue = (
-        en ? ['Batches', 'In plant', 'In QA'] : ['Lotes', 'En planta', 'En QA']
-      )[i];
-    });
   }
   translate();
   $('#lang').onclick = () => {

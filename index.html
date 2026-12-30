@@ -50,14 +50,24 @@
 <button data-filter="public" aria-pressed="false" data-en="Other projects">Otros proyectos</button>
 </div></div>
 <div class="grid gallery">
-<article data-kind="business"><button class="cover erp" data-modal="case1" aria-label="Ver ERP industrial / Industrial ERP">
+<article data-kind="business"><button class="cover erp" data-modal="case1" aria-label="Ver ERP Quimicorp / View Quimicorp ERP">
 <span class="badge" data-en="ERP · Manufacturing">ERP · Industria</span><i class="round">↗</i>
-<span class="mock" aria-hidden="true">
-<span class="rail"><strong>◈ &nbsp; Atlas</strong><span>▦ &nbsp; General</span><span>◫ &nbsp; Pedidos</span><span>◇ &nbsp; Inventario</span><span>▤ &nbsp; Producción</span><span>◎ &nbsp; Calidad</span></span>
-<span class="ui"><strong data-en="Production">Producción</strong><span class="kpis"><span>Lotes<b>128</b></span><span>En planta<b>24</b></span><span>En QA<b>06</b></span></span>
-<span class="chart"><b data-en="Units per week">Unidades por semana</b><svg viewBox="0 0 300 85"><defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="#3463ff" stop-opacity=".35"/><stop offset="1" stop-color="#3463ff" stop-opacity=".01"/></linearGradient></defs><path d="M0 20H300M0 50H300M0 80H300" stroke="#e8eaf0"/><path d="M0 69 28 53 52 58 91 32 124 49 150 42 190 21 220 31 240 13 270 25 300 5V85H0" fill="url(#f)"/><path d="M0 69 28 53 52 58 91 32 124 49 150 42 190 21 220 31 240 13 270 25 300 5" stroke="#3463ff" stroke-width="2.5" fill="none"/></svg></span></span></span></button>
-<h3 data-en="Industrial ERP">ERP industrial</h3>
-<p data-en="Track a sales order through production, quality checks and partial deliveries.">Seguimiento de pedidos, lotes e insumos desde la cotización hasta la última entrega.</p>
+<span class="mock quimicorp" aria-hidden="true">
+<span class="rail"><img src="assets/proyectos/quimicorp.png" width="3371" height="1911" alt="">
+<span><svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/></svg><span data-en="Orders">Pedidos</span></span>
+<span><svg viewBox="0 0 24 24"><path d="m12 2 10 5v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/></svg><span data-en="Inventory">Inventario</span></span>
+<span class="current"><svg viewBox="0 0 24 24"><path d="M2 21V4h4l1 9 7-5v5l8-5v13zM6 17h1m4 0h1m4 0h1"/></svg><span data-en="Production">Producción</span></span>
+<span><svg viewBox="0 0 24 24"><path d="m12 2 9 4v6q0 6-9 10-9-4-9-10V6ZM8 12l3 3 5-6"/></svg><span data-en="Quality">Calidad</span></span>
+<span><svg viewBox="0 0 24 24"><path d="M4 17H2V5h13v12H8m7-9h4l3 5v4h-2M15 17h1"/><circle cx="6" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg><span data-en="Dispatch">Despachos</span></span>
+</span>
+<span class="ui"><span class="qc-title"><strong data-en="Production">Producción</strong><span data-en="This month">Este mes</span></span>
+<span class="kpis"><span><span data-en="Batches">Lotes</span><b>24</b></span><span><span data-en="In progress">En proceso</span><b>08</b></span><span><span data-en="Released">Liberados</span><b>16</b></span></span>
+<span class="chart"><b data-en="Units shipped">Unidades despachadas</b>
+<svg viewBox="0 0 300 80" fill="none"><defs><linearGradient id="qc-fill" x2="0" y2="1"><stop stop-color="#00efc3" stop-opacity=".38"/><stop offset="1" stop-color="#00efc3" stop-opacity="0"/></linearGradient><path id="qc-trend" d="M0 65C12 62 17 49 30 49S47 59 60 55 78 27 94 27 112 43 127 43 153 29 169 31 192 51 213 41 234 14 247 14 265 26 276 23 289 9 296 8"/></defs>
+<path d="M0 10H300M0 37H300M0 64H300" stroke="#2b3e55" stroke-dasharray="4 4"/>
+<path d="M0 65C12 62 17 49 30 49S47 59 60 55 78 27 94 27 112 43 127 43 153 29 169 31 192 51 213 41 234 14 247 14 265 26 276 23 289 9 296 8V80H0Z" fill="url(#qc-fill)"/><use href="#qc-trend" stroke="#17eac4" stroke-width="2.7"/><circle cx="296" cy="8" r="3.6" fill="#50ffdf"/></svg></span></span></span></button>
+<h3 data-en="Quimicorp ERP">ERP Quimicorp</h3>
+<p data-en="Quimicorp Perú tracks orders, raw materials and production batches from the initial quote to the final delivery.">Quimicorp Perú gestiona pedidos, insumos y lotes de producción desde la cotización hasta la entrega final.</p>
 <button class="link" data-modal="case1"><span data-en="Try a partial delivery">Probar una entrega parcial</span> ↗</button></article>
 <article data-kind="business"><button class="cover shop" data-modal="case2" aria-label="Ver tienda online / Online store">
 <span class="badge" data-en="E-commerce · In progress">E-commerce · En desarrollo</span><i class="round">↗</i>
@@ -158,11 +168,11 @@
 </main>
 <footer class="wrap"><a href="#inicio" class="brand"><img alt="SYNPLA" src="assets/logo-navy.svg"></a><a href="#inicio"><span data-en="Back to top">Volver arriba</span> ↑</a></footer>
 <dialog id="case1" aria-labelledby="t1"><button class="close" aria-label="Cerrar / Close">×</button>
-<small data-en="Previous work · Manufacturing">Experiencia previa · Industria</small>
-<h2 id="t1" data-en="Industrial ERP">ERP industrial</h2>
-<p data-en="A manufacturing business needed to track how a sales order moves through production, quality control and dispatch.">Una empresa industrial necesitaba seguir el recorrido de un pedido comercial por producción, control de calidad y despacho.</p>
+<small data-en="Quimicorp Perú · Manufacturing">Quimicorp Perú · Industria</small>
+<h2 id="t1" data-en="Quimicorp ERP">ERP Quimicorp</h2>
+<p data-en="Quimicorp Perú needed to track each order across production, quality control and dispatch, even when it shipped in several deliveries.">Quimicorp Perú necesitaba seguir cada pedido a través de producción, control de calidad y despacho, incluso cuando se entregaba en varias partes.</p>
 <h3 data-en="What was built">Qué se implementó</h3>
-<p data-en="The system links formulas, production batches and stock movements. Quality staff can record actual material usage. Dispatch staff can split a delivery and see the remaining balance.">El sistema conecta fórmulas, lotes y movimientos de inventario. El área de calidad registra cuánto insumo se usó en realidad. Despacho puede entregar parte de un pedido y consultar cuánto falta.</p>
+<p data-en="The ERP links each batch to its formula, material usage and inventory movements. Once quality control releases a batch, the team can record each shipment and check the remaining quantity.">El ERP vincula cada lote con su fórmula, el consumo de insumos y los movimientos de inventario. Cuando Calidad libera el lote, el equipo registra cada despacho y consulta cuánto queda por entregar.</p>
 <div class="demo">
 <label for="delivered" data-en="Try a delivery · Order of 100 units">Simula un despacho · Pedido de 100 unidades</label>
 <input id="delivered" type="range" min="0" max="100" value="60">
@@ -170,7 +180,7 @@
 <span><output for="delivered" id="left">40</output> <span data-en="pending">pendientes</span></span></div>
 </div>
 <p data-en="The dispatch reference is checked so the same shipment cannot reduce stock twice.">El sistema verifica la guía para evitar descontar dos veces el mismo despacho del inventario.</p>
-<p>NestJS · PostgreSQL · Prisma · TypeScript</p><small data-en="Illustrative interface and sample data.">Interfaz ilustrativa con datos de ejemplo.</small>
+<p>Next.js · TypeScript · NestJS · Prisma · PostgreSQL</p><small data-en="Illustrative interface and sample data.">Interfaz ilustrativa con datos de ejemplo.</small>
 <a class="pill blue" href="#contacto"><span data-en="Discuss a similar project">Consultar por un sistema similar</span> ↗</a></dialog>
 <dialog id="case2" aria-labelledby="t2"><button class="close" aria-label="Cerrar / Close">×</button>
 <small data-en="E-commerce · In development">Comercio electrónico · En desarrollo</small>

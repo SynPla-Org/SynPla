@@ -214,8 +214,8 @@ h2 {
 }
 .erp {
   background:
-    radial-gradient(ellipse at 85% 100%, #243bc9, transparent 78%),
-    linear-gradient(135deg, #161942, #10102a);
+    radial-gradient(ellipse at 95% 110%, #1fa8ba, transparent 67%),
+    linear-gradient(126deg, #122454, #1750a8);
 }
 .shop {
   background: linear-gradient(140deg, #d7e6cd, #a8c4b1);
@@ -261,48 +261,100 @@ h2 {
 .cover:hover .mock {
   transform: translateY(-1.5cqw);
 }
+.quimicorp {
+  background: #090f19;
+  border: 1px solid #ffffff29;
+  color: #f5faff;
+  font-size: 1.78cqw;
+  font-weight: 650;
+}
 .rail {
-  width: 24%;
-  background: #181a32;
-  color: white;
-  padding: 3cqw 1.8cqw;
+  width: 25%;
+  background: #101824;
+  border-right: 1px solid #213044;
+  color: #bfcbda;
+  padding: 1cqw;
   display: grid;
   align-content: start;
-  gap: 2.8cqw;
+  gap: 0.6cqw;
 }
-.rail strong {
-  font-size: 2.4cqw;
-  margin-bottom: 1.4cqw;
+.rail img {
+  width: 15cqw;
+  height: auto;
+  display: block;
+  margin: 0.6cqw auto 1.2cqw;
 }
-.ui {
+.rail > span {
+  display: flex;
+  align-items: center;
+  padding: 1.05cqw;
+  gap: 1.1cqw;
+  line-height: 1.4;
+}
+.rail svg {
+  width: 2.3cqw;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rail .current {
+  color: #52f5da;
+  background: #073632;
+  border-radius: 0.85cqw;
+}
+.quimicorp .ui {
   flex: 1;
-  padding: 3cqw;
+  min-width: 0;
+  padding: 2.8cqw;
 }
-.ui strong {
-  font-size: 3cqw;
+.qc-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.qc-title strong {
+  font-size: 3.2cqw;
   letter-spacing: -0.04em;
+}
+.qc-title > span {
+  color: #b2c4dd;
+  font-size: 1.65cqw;
 }
 .kpis {
   display: flex;
-  gap: 1.4cqw;
+  gap: 1.3cqw;
   margin: 2cqw 0;
 }
-.kpis span,
+.kpis > span,
 .chart {
-  padding: 1.6cqw;
-  background: white;
+  padding: 1.55cqw;
+  background: #111b29;
   display: block;
-  border: 1px solid #e6e9ee;
-  border-radius: 1cqw;
+  border: 1px solid #213147;
+  border-radius: 1.35cqw;
   flex: 1;
+  color: #cdd9eb;
 }
 .kpis b {
-  font-size: 3cqw;
+  font-size: 3.35cqw;
+  line-height: 1.25;
+  margin-top: 0.6cqw;
   display: block;
+  color: #80b8ff;
+}
+.kpis > :nth-child(2) b {
+  color: #ffca72;
+}
+.kpis > :last-child b {
+  color: #24e9be;
 }
 .chart svg {
+  display: block;
   width: 100%;
-  margin-top: 2cqw;
+  margin-top: 1.4cqw;
 }
 .store {
   display: block;

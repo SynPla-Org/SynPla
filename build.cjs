@@ -20,6 +20,7 @@ const files = [
   'assets/Manrope-LICENSE.txt',
   'assets/synpla.png',
   'assets/proyectos/pilecola.webp',
+  'assets/proyectos/quimicorp.png',
   'assets/proyectos/portafolio-diseno.webp',
   'robots.txt',
   'sitemap.xml',
